@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  PROJECTION RULES, ENFORCED IN CSS
+  =================================
+  Every screen here is read from six metres away by people who did not choose
+  to be looking at it. Small text, low contrast and hairline dividers are not
+  aesthetic choices in that setting — they are defects.
+*/
+
+@layer base {
+  html {
+    background: #00223f;
+  }
+  body {
+    @apply bg-navy-deep text-[#DCE8F0] font-body text-base antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight leading-tight text-white;
+  }
+  /* Visible focus, always. The facilitator is talking to a room and operating
+     this by keyboard — a focus ring they cannot see is a focus ring that does
+     not exist. */
+  :focus-visible {
+    outline: 3px solid #E8C55A;
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-[#0E1E2B] border border-edge rounded-xl;
+  }
+  .tag {
+    @apply inline-flex items-center gap-2 text-chip font-semibold uppercase tracking-[0.12em] px-3 py-1 rounded-md;
+  }
+  /* The `computed` tag. Consistently placed, consistently coloured — it does
+     more to teach the deterministic-versus-probabilistic distinction than any
+     amount of narration. */
+  .tag-computed {
+    @apply tag bg-ok-bg text-ok border border-[#2C5C48];
+  }
+  .tag-proposed {
+    @apply tag bg-[#132B3B] text-[#7794A8] border border-edge;
+  }
+  .btn {
+    @apply font-semibold text-lg rounded-xl px-6 py-3 border border-edge-lit bg-[#16303F] text-[#DCE8F0] transition-colors;
+  }
+  .btn:hover { @apply bg-edge; }
+  .btn-primary {
+    @apply bg-gold border-gold text-[#241C02];
+  }
+  .btn-primary:hover { @apply bg-gold-lift; }
+  .btn:disabled { @apply opacity-40 cursor-not-allowed; }
+}
+
+/* The streaming caret. Proof, on a projector, that text is arriving now. */
+.caret::after {
+  content: '▊';
+  @apply text-gold animate-caret ml-0.5;
+}
+
+/* Agent output is scrolled automatically as it streams. The facilitator is
+   talking and cannot be expected to scroll a page at the same time. */
+.stage-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #2C556E transparent;
+}
+.stage-scroll::-webkit-scrollbar { width: 10px; }
+.stage-scroll::-webkit-scrollbar-thumb { background: #2C556E; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+}

@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aarambh Studio — Facilitator Control Panel · Bond University</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#003057;--gold:#C9A227;--gold-lift:#E8C55A;
+    --chrome:#08131C;--chrome-2:#0E1E2B;--chrome-3:#16303F;
+    --edge:#1E3B4D;--edge-lit:#2C556E;
+    --paper:#FBF8F1;--ink:#101B24;
+    --dim:#7794A8;--dimmer:#4E6C80;
+    --alarm:#D45B3A;--alarm-bg:#2A1410;--ok:#4FB286;--ok-bg:#0C1F19;
+    --r:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--chrome);color:#DCE8F0;line-height:1.6;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,h4{font-family:'Archivo',system-ui,sans-serif;font-weight:600;line-height:1.15;letter-spacing:-0.015em}
+
+  .cockpit{position:sticky;top:0;z-index:80;background:var(--chrome-2);border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:20px;padding:11px 20px;flex-wrap:wrap}
+  .mark{display:flex;align-items:center;gap:10px;min-width:0}
+  .mark svg{width:28px;height:28px;flex:none}
+  .mark .wm{font-family:'Marcellus',Georgia,serif;font-size:14.5px;color:var(--gold);line-height:1.1}
+  .mark .sub{font-size:10px;color:var(--dimmer);letter-spacing:.13em;text-transform:uppercase;font-weight:600}
+  .clockblock{display:flex;align-items:baseline;gap:11px;margin-left:auto}
+  .clock{font-family:'Archivo',sans-serif;font-weight:700;font-size:40px;line-height:1;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-0.03em}
+  .clock.low{color:var(--gold-lift)}.clock.over{color:var(--alarm)}
+  .clocklabel{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dimmer);font-weight:600}
+  .drift{font-family:'Archivo',sans-serif;font-weight:600;font-size:12.5px;padding:6px 12px;border-radius:100px;white-space:nowrap;border:1px solid var(--edge-lit);color:var(--dim);font-variant-numeric:tabular-nums}
+  .drift.good{border-color:#2C5C48;color:var(--ok);background:var(--ok-bg)}
+  .drift.warn{border-color:#5A4718;color:var(--gold-lift);background:#1E1809}
+  .drift.bad{border-color:#5C2A1B;color:var(--alarm);background:var(--alarm-bg)}
+  .ctrls{display:flex;gap:7px;flex-wrap:wrap}
+  .btn{font-family:'Inter',sans-serif;font-weight:600;font-size:12px;border:1px solid var(--edge-lit);background:var(--chrome-3);color:#CFE0EB;border-radius:var(--r);padding:8px 14px;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:var(--edge)}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#241C02}
+  .btn.primary:hover{background:var(--gold-lift)}
+
+  .banner{background:var(--alarm-bg);border-bottom:1px solid #5C2A1B;padding:9px 20px;font-size:13px;color:#E0AF9E;text-align:center}
+  .banner b{color:var(--alarm)}
+
+  .shell{display:grid;grid-template-columns:262px 1fr;min-height:calc(100vh - 66px)}
+  @media(max-width:900px){.shell{grid-template-columns:1fr}}
+
+  .rail{border-right:1px solid var(--edge);padding:18px 0 36px;background:#0A1721}
+  @media(max-width:900px){.rail{border-right:none;border-bottom:1px solid var(--edge);padding-bottom:14px}}
+  .railhead{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--dimmer);font-weight:600;padding:0 20px 10px}
+  .seg{display:grid;grid-template-columns:44px 1fr;gap:9px;padding:10px 18px 10px 14px;cursor:pointer;border-left:3px solid transparent}
+  .seg:hover{background:#0F2130}
+  .seg .st{font-family:'Archivo',sans-serif;font-size:12px;font-weight:600;color:var(--dimmer);font-variant-numeric:tabular-nums;padding-top:2px}
+  .seg .sn{font-size:13.5px;font-weight:500;color:#93AFC1;line-height:1.35}
+  .seg .sm{font-size:10px;color:var(--dimmer);margin-top:2px;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+  .seg.done .sn{color:#5D7A8C}.seg.done .st{color:#3E5A6C}
+  .seg.gate .sm{color:var(--gold)}
+  .seg.active{background:#132B3B;border-left-color:var(--gold)}
+  .seg.active .sn{color:#fff;font-weight:600}
+  .seg.active .st{color:var(--gold-lift)}
+  .railfoot{padding:16px 20px 0;margin-top:12px;border-top:1px solid var(--edge)}
+  .railfoot a{color:var(--dim);font-size:12.5px;text-decoration:none;display:block;padding:5px 0;font-weight:500}
+  .railfoot a:hover{color:var(--gold-lift)}
+
+  .stage{padding:28px 32px 80px;max-width:920px}
+  @media(max-width:700px){.stage{padding:20px 16px 70px}}
+
+  .cardhead{display:flex;align-items:flex-start;gap:15px;flex-wrap:wrap}
+  .segno{font-family:'Archivo',sans-serif;font-weight:700;font-size:32px;color:var(--edge-lit);line-height:1;letter-spacing:-0.04em;flex:none}
+  .cardhead h2{font-size:clamp(21px,3.2vw,29px);color:#fff;flex:1;min-width:200px}
+  .window{font-family:'Archivo',sans-serif;font-size:12px;font-weight:600;color:var(--gold-lift);background:#1D1706;border:1px solid #4A3B10;padding:6px 12px;border-radius:100px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .purpose{color:#9DB8CA;font-size:15px;margin:10px 0 22px;max-width:66ch}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:5px;margin-bottom:13px}
+  .tag.g{background:#241C02;color:var(--gold);border:1px solid #4A3B10}
+  .tag.v{background:var(--alarm-bg);color:var(--alarm);border:1px solid #5C2A1B}
+
+  .blk{margin:20px 0}
+  .blabel{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .blabel::after{content:"";flex:1;height:1px;background:var(--edge)}
+
+  .say{background:var(--paper);color:var(--ink);border-radius:var(--r);padding:19px 22px;font-size:16.5px;line-height:1.62;border-left:4px solid var(--gold)}
+  .say p{margin-bottom:10px}.say p:last-child{margin-bottom:0}
+  .say em{font-style:normal;background:rgba(201,162,39,.26);padding:1px 4px;border-radius:3px;font-weight:500}
+  .say .cue{display:block;font-size:12px;color:#7A6A3E;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin:15px 0 5px}
+  .say .cue:first-child{margin-top:0}
+
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.pair{grid-template-columns:1fr}}
+  .halfcard{background:var(--chrome-2);border:1px solid var(--edge);border-radius:var(--r);padding:16px 18px}
+  .halfcard.act{border-color:#3E5F2E;background:#0D1A0E}
+  .halfcard h4{font-size:14px;margin-bottom:10px}
+  .halfcard.scr h4{color:var(--dim)}
+  .halfcard.act h4{color:#8FD07A}
+  .halfcard ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .halfcard li{padding-left:20px;position:relative;font-size:14px;color:#B4CBDA}
+  .halfcard.scr li::before{content:"";position:absolute;left:0;top:7px;width:7px;height:7px;border-radius:50%;background:var(--edge-lit)}
+  .halfcard.act li::before{content:"";position:absolute;left:0;top:6px;width:8px;height:8px;border-radius:2px;background:#6FB556}
+  .halfcard li b{color:#fff}
+  .halfcard code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:rgba(255,255,255,.07);padding:2px 6px;border-radius:4px;color:#CFE0EB}
+
+  .watch{background:var(--chrome-2);border:1px solid var(--edge);border-radius:var(--r);padding:15px 19px}
+  .watch ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .watch li{padding-left:21px;position:relative;font-size:14px;color:#B4CBDA}
+  .watch li::before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border-radius:2px;background:var(--gold);opacity:.75}
+  .watch li b{color:#fff}
+
+  .gate{background:linear-gradient(180deg,#1C1607,#131108);border:1px solid #4A3B10;border-radius:var(--r);padding:19px 21px}
+  .gate h4{color:var(--gold-lift);font-size:16.5px;margin-bottom:12px}
+  .gate ol{list-style:none;counter-reset:g;display:flex;flex-direction:column;gap:10px}
+  .gate ol li{counter-increment:g;padding-left:33px;position:relative;font-size:14.5px;color:#D6C89A}
+  .gate ol li::before{content:counter(g);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#241C02;font-family:'Archivo',sans-serif;font-weight:700;font-size:11.5px;display:grid;place-items:center}
+  .gate ol li b{color:#fff}
+  .gate code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:rgba(201,162,39,.16);padding:2px 6px;border-radius:4px;color:var(--gold-lift)}
+
+  .recover{background:var(--alarm-bg);border:1px solid #5C2A1B;border-radius:var(--r);padding:15px 18px;font-size:14px;color:#E0AF9E}
+  .recover b{color:var(--alarm)}
+  .recover code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:rgba(212,91,58,.14);padding:2px 6px;border-radius:4px;color:#F0C3B2}
+
+  .stagenav{display:flex;gap:9px;margin-top:32px;padding-top:20px;border-top:1px solid var(--edge);align-items:center;flex-wrap:wrap}
+  .stagenav .hint{margin-left:auto;font-size:11.5px;color:var(--dimmer)}
+  kbd{font-family:'IBM Plex Mono',monospace;font-size:11px;background:var(--chrome-3);border:1px solid var(--edge-lit);border-radius:4px;padding:2px 6px;color:#A9C3D4}
+
+  .ref{display:none;padding:28px 32px 80px;max-width:920px}
+  .ref.show{display:block}
+  @media(max-width:700px){.ref{padding:20px 16px 70px}}
+  .ref h2{font-size:25px;color:#fff;margin-bottom:8px}
+  .ref p{font-size:14.5px;color:#9DB8CA;max-width:66ch}
+  .tbl{border:1px solid var(--edge);border-radius:var(--r);overflow-x:auto;margin-top:16px}
+  table{border-collapse:collapse;width:100%;min-width:480px}
+  th,td{padding:12px 15px;text-align:left;font-size:14px;border-bottom:1px solid var(--edge);vertical-align:top}
+  th{background:var(--chrome-3);font-weight:600;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--gold)}
+  td{color:#B4CBDA}td b{color:#fff}
+  td code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:rgba(255,255,255,.07);padding:2px 6px;border-radius:4px;color:#CFE0EB}
+  tr:last-child td{border-bottom:none}
+  .prep{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px}
+  @media(max-width:760px){.prep{grid-template-columns:1fr}}
+  .prepcard{background:var(--chrome-2);border:1px solid var(--edge);border-radius:var(--r);padding:19px}
+  .prepcard h4{color:var(--gold-lift);font-size:15.5px;margin-bottom:11px}
+  .prepcard ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+  .prepcard li{padding-left:25px;position:relative;font-size:14px;color:#B4CBDA}
+  .prepcard li::before{content:"";position:absolute;left:0;top:3px;width:14px;height:14px;border:1.5px solid var(--gold);border-radius:4px}
+  .prepcard li b{color:#fff}
+  .prepcard code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:rgba(255,255,255,.07);padding:2px 6px;border-radius:4px;color:#CFE0EB}
+  .fbprompt{background:#050D14;border:1px solid var(--edge);border-radius:9px;margin:10px 0 18px}
+  .fbprompt pre{font-family:'IBM Plex Mono',monospace;font-size:12.3px;line-height:1.62;color:#C6DCEA;white-space:pre-wrap;word-break:break-word;padding:14px 18px 16px;margin:0}
+  .fbprompt .lbl{font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);padding:12px 18px 0}
+
+  :focus-visible{outline:2px solid var(--gold-lift);outline-offset:3px;border-radius:4px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  @media print{
+    body{background:#fff;color:#000;font-size:11pt}
+    .cockpit,.rail,.stagenav,.banner{display:none!important}
+    .shell{display:block}
+    .stage{max-width:none;padding:0}
+    .card{display:block!important;break-after:page}
+    .ref{display:block!important;padding:0;break-before:page}
+    .say{background:#F5F1E6;color:#000;border-left:4px solid #C9A227;font-size:11.5pt}
+    .say .cue{color:#7A6A3E}
+    .halfcard,.watch,.prepcard,.tbl{background:#fff;border:1px solid #999}
+    .halfcard.act{background:#F2F8EF;border-color:#5E8F48}
+    .halfcard.act h4{color:#33612A}
+    .halfcard.scr h4{color:#555}
+    .halfcard li,.watch li,td,.prepcard li{color:#222}
+    .halfcard li b,.watch li b,td b,.prepcard li b{color:#000}
+    .gate{background:#FAF4DF;border:1px solid #C9A227}
+    .gate h4{color:#5C4A0E}.gate ol li{color:#3A3000}
+    .gate ol li b{color:#000}
+    .gate code{background:#F0E6C8;color:#4A3B10}
+    .recover{background:#FBEFEB;border:1px solid #D45B3A;color:#5C2A1B}
+    .recover b{color:#A03A20}
+    .recover code{background:#F5DDD5;color:#5C2A1B}
+    .cardhead h2,.ref h2{color:#003057}
+    .ref p{color:#333}
+    .segno{color:#C9A227}
+    .window{color:#5C4A0E;background:#FAF4DF;border-color:#C9A227}
+    .fbprompt{background:#F4F4F2;border:1px solid #BBB;break-inside:avoid}
+    .fbprompt pre{color:#111}
+    .fbprompt .lbl{color:#8A6D0F}
+    code,kbd{background:#EEE!important;color:#111!important;border-color:#BBB!important}
+    th{background:#003057!important;color:#fff!important}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<div class="cockpit">
+  <div class="mark">
+    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#003057" stroke="#1E3B4D"/>
+      <path d="M11 28V13l9 6.5L29 13v15" stroke="#C9A227" stroke-width="2.3" stroke-linejoin="round" fill="none"/>
+      <circle cx="20" cy="25" r="2.2" fill="#C9A227"/>
+    </svg>
+    <div><div class="wm">Aarambh Studio</div><div class="sub">Facilitator control panel · v2</div></div>
+  </div>
+  <div class="clockblock">
+    <div><div class="clocklabel">Session remaining</div><div class="clock" id="clock">45:00</div></div>
+    <div class="drift good" id="drift">Not started</div>
+  </div>
+  <div class="ctrls">
+    <button class="btn primary" id="run">Start</button>
+    <button class="btn" id="reset">Reset</button>
+    <button class="btn" id="printAll">Print all</button>
+  </div>
+</div>
+
+<div class="banner">
+  <b>This panel must never appear on the projected screen.</b> Print it, or keep it on your phone — the room sees everything on the laptop.
+</div>
+
+<div class="shell">
+  <nav class="rail">
+    <div class="railhead">Run order · 45 minutes</div>
+    <div id="segs"></div>
+    <div class="railfoot">
+      <a href="#" data-ref="prep">Before the doors open</a>
+      <a href="#" data-ref="trouble">If something breaks</a>
+      <a href="#" data-ref="manual">Manual fallback prompts</a>
+    </div>
+  </nav>
+
+  <main>
+    <div class="stage" id="stage"></div>
+
+    <section class="ref" id="ref-prep">
+      <h2>Before the doors open</h2>
+      <p>You are operating a built application, alone, on a projector. Almost everything that can go wrong is settled in advance rather than recovered from live.</p>
+      <div class="prep">
+        <div class="prepcard">
+          <h4>The day before</h4>
+          <ul>
+            <li>Run the pipeline <b>end to end at least twice</b>.</li>
+            <li>Run <code>npm run save-golden</code> on the best complete run.</li>
+            <li>Confirm <b>replay mode plays that run</b> from the start screen.</li>
+            <li>Test at the venue's projector resolution if you can. Text that reads on a laptop can vanish on a projector.</li>
+            <li><b>Print this panel.</b> Paper does not run out of battery.</li>
+          </ul>
+        </div>
+        <div class="prepcard">
+          <h4>Ten minutes before</h4>
+          <ul>
+            <li>Start it with <code>npm run demo</code>. <b>Never <code>npm run dev</code></b> — hot reload stalls mid-sentence.</li>
+            <li>Open <code>/check</code>. Every row must pass: API key, both models, search, disk writable, golden run present.</li>
+            <li>Leave the <b>start screen</b> on the projector. It is your title card.</li>
+            <li>Do-not-disturb on, notifications off, phone silent, laptop on power.</li>
+            <li>Close every other tab and window. A stray notification on a projector is remembered longer than anything you say.</li>
+          </ul>
+        </div>
+        <div class="prepcard">
+          <h4>Three things to say in the first two minutes</h4>
+          <ul>
+            <li>"Nothing here is pre-made. You are watching it happen."</li>
+            <li>"Three times this morning, the system stops and waits for you."</li>
+            <li>"I will also show you where it gets things wrong."</li>
+          </ul>
+        </div>
+        <div class="prepcard">
+          <h4>What you carry</h4>
+          <ul>
+            <li>This panel, <b>printed</b>, or open on your phone.</li>
+            <li>A way to print or email the one-pager afterwards.</li>
+            <li>A pen, to visibly write down questions you defer to the end.</li>
+            <li>Water. Forty-five minutes of talking, alone.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="ref" id="ref-trouble">
+      <h2>If something breaks</h2>
+      <p>Three layers of recovery: retry the agent, switch to the saved run, or fall back to running the prompts by hand. You will almost certainly never reach the third.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th style="width:30%">What's gone wrong</th><th>What you do</th></tr></thead>
+          <tbody>
+            <tr><td><b>An agent errors</b></td><td>The app offers <b>Retry</b> or <b>Switch to saved run</b>. Retry once. If it fails again, switch — and say nothing about it.</td></tr>
+            <tr><td><b>The Wi-Fi dies</b></td><td>Switch to the saved run from the start screen. One click. The gates still work and the room will not know.</td></tr>
+            <tr><td><b>Everything is slow</b></td><td>Let the streaming show. Say: "notice this is arriving a word at a time — it is being written now, not looked up." Slowness is evidence.</td></tr>
+            <tr><td><b>The critic finds nothing</b></td><td>Click <b>Inject test claim</b> and re-run it. Tell the room you supplied that caption and why. Never skip this moment.</td></tr>
+            <tr><td><b>Both logos fail to render</b></td><td>The app validates SVG, so this means both attempts were invalid. Present the two directions on names, taglines and colours. Still a real gate.</td></tr>
+            <tr><td><b>A figure looks wrong</b></td><td>Say so aloud, then check whether it carries the <b>computed</b> tag. If a model proposed it, that <i>is</i> the lesson: "this one was written by a model, which is exactly why the arithmetic is done in code."</td></tr>
+            <tr><td><b>The room will not decide</b></td><td>Let the ninety-second countdown expire. The system takes its default and records it. Then say: "notice it did not hang — that is a design decision." A stall becomes a teaching moment.</td></tr>
+            <tr><td><b>The one-pager will not print</b></td><td>The run is saved on disk. Promise it by email and send it that day. Do not fight a printer in front of thirty people.</td></tr>
+            <tr><td><b>More than five minutes behind</b></td><td>Stop reading the fourteen-day calendar in detail and drop the doorstep script. <b>Never drop a gate. Never drop the critic.</b></td></tr>
+            <tr><td><b>The app will not start at all</b></td><td>Open claude.ai and run the manual fallback prompts from the printed appendix. You lose the coded gates; you keep the whole session.</td></tr>
+            <tr><td><b>A hard question mid-run</b></td><td>"Hold that — I want to answer it properly at the end." Write it down where they can see you writing it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ref" id="ref-manual">
+      <h2>Manual fallback prompts</h2>
+      <p>The last line of defence. If the application will not run and replay is unavailable, open claude.ai and paste these in order. You lose the Studio and the coded gates; you keep the demonstration. Run the gates verbally and type the room's decisions in yourself.</p>
+      <div id="manualPrompts"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const SEGMENTS = [
+  {
+    n:'01', start:0, mins:3, name:'Open the room', meta:'Start screen',
+    title:'Open the room and let them choose the city',
+    purpose:'Establish that nothing is pre-made, that they will decide three times, and that the business is theirs. Then hand them the first decision.',
+    say:[
+      ['Say','Good morning. For the next forty-five minutes we are going to start a real business, from nothing, in front of you.'],
+      [null,'A mother wants to sell a <em>low-sugar drink for children</em> — no preservatives, small batches, sold in local shops. She has about four lakh rupees and no business experience.'],
+      [null,'What she has instead is a team of ten specialists: a market researcher, a compliance officer, an accountant, a brand designer, a salesperson, a marketer, and someone whose only job is to stop the others breaking the law. They are not people. They are AI agents, and this is the software that runs them.'],
+      [null,'Three times this morning it will stop and wait for you. It cannot go forward without you. That is deliberate, and it is the most important thing you will see today.'],
+      ['Ask','<em>Which Indian city are we starting this business in?</em>']
+    ],
+    screen:['The start screen — title card, city field, <b>Start</b>, and <b>Replay saved run</b>'],
+    doing:['Take the first city you hear clearly','Type it into the city field','Say the city name back to the room, loudly','Click <b>Start</b>'],
+    watch:['The <b>production line</b> strip appears with ten agent chips','Each chip shows its <b>temperature</b> and a <b>search</b> badge where it applies','Point at the strip once: "ten specialists — watch them light up"'],
+    recover:'<b>If they call out a small town</b> and you doubt the retail agent will find real shops there, say: "let us use a bigger city so we can find real shops — give me a metro." You rehearsed this; trust the rehearsal.'
+  },
+  {
+    n:'02', start:3, mins:3, name:'Market & competitors', meta:'Agent 1 · search',
+    title:'Agent 1 — Market & Competitor Analyst',
+    purpose:'Prove the system reaches into the real world rather than its own memory, and plant the idea that its output must be checked.',
+    say:[
+      ['Say','Agent one is a researcher. It is going out to the internet right now — watch the little search badge on its chip.'],
+      ['While it streams','Notice this is arriving a word at a time. It is being written now. Nothing here was prepared earlier.'],
+      ['When the table lands','And look at the last section — <em>everything it could not verify.</em> A system that tells you what it is unsure about is worth ten that sound confident.']
+    ],
+    screen:['Streaming text, then five competitors rendered as a <b>table</b>','A <b>confidence</b> block listing unverified figures','The Agent 1 chip turns done; Agent 2 begins'],
+    doing:['Nothing. Narrate while it streams','Point at one competitor the room will recognise and say its name aloud','Read the confidence block out'],
+    watch:['Real Indian brands — Paper Boat, Real, B Natural, Slurrp Farm','A non-empty confidence list','Sugar-per-100ml figures, or an honest gap where they are missing']
+  },
+  {
+    n:'03', start:6, mins:4, name:'Parent insight', meta:'Agent 2 · room reacts',
+    title:'Agent 2 — Parent Insight Analyst',
+    purpose:'Hand the room their own expertise. This is not a gate — nothing is typed in — but it warms them up for the three that follow.',
+    say:[
+      ['Say','Agent two builds the customer. Except here is the thing — <em>you are the customer.</em> Every one of you.'],
+      ['After reading a persona','Is she real? What did it get wrong?'],
+      ['After two or three answers','Hold on to that. In about half an hour, one of you is going to correct this system for real — and it will listen.']
+    ],
+    screen:['Two persona cards','Five objections with an honest answer beneath each','The real buying moment'],
+    doing:['Read <b>one persona aloud in full</b>','Ask the room whether she is right','Take two or three answers and acknowledge them','<b>Do not</b> try to type anything in — this segment has no input. If asked, say: "I cannot change it here. I can at the next three stops."'],
+    watch:['Specific, recognisably Indian mothers — a locality, a job, a morning routine','Objections in plain speech rather than brand language','Disagreement from the room. That is the point']
+  },
+  {
+    n:'04', start:10, mins:7, name:'Product & compliance', meta:'Agents 3A/3B · Gate 1', gate:true,
+    title:'Agents 3A & 3B — Product Concepts, then Compliance',
+    purpose:'The first real decision, and the first serious answer to "is this safe to trust?". The gate halts the pipeline; the compliance officer then produces the rule the critic will enforce later.',
+    say:[
+      ['Say','Now we make the actual drink. Three options — and then it stops, because I am not choosing this. You are.'],
+      ['At the gate','Look at the screen. It says the system is waiting and consuming nothing. It is genuinely idle. It will sit there until one of you decides — or until that countdown runs out.'],
+      ['After the vote','That is our product now. Everything after this is built on the decision you just made.'],
+      ['Before compliance','And now the part nobody enjoys and everybody needs. Before she sells one bottle — what does Indian law require, and what would get her fined?'],
+      ['On the banned list','Remember these five phrases. In about twenty minutes a different agent is going to use this exact list to catch our own marketer.']
+    ],
+    screen:['Three concept cards with sweetener and estimated sugar','Then a <b>full-screen gate</b>: three large cards, a ninety-second countdown, and the line stating nothing is running','Then compliance: licence tier, label checklist, allowed claims, and the <b>five banned phrases</b>'],
+    doing:['Read the three names and their sweeteners aloud — nothing else','Run the show of hands','<b>Click the winning card</b>','Read the banned-phrase list aloud and flag that it comes back later'],
+    gateTitle:'Gate 1 — the room chooses the product',
+    gateSteps:[
+      'Read only the <b>three names and their sweeteners</b>. Do not read the whole card — you will lose them.',
+      'Ask: <b>"Which one would you actually buy for your own child?"</b> Not which is cleverest.',
+      'Hands up for each in turn. <b>Count out loud</b> so they hear the count.',
+      'Say the winner back: <b>"Concept two. That is our business now."</b>',
+      'Click that card. The pipeline resumes and the choice is injected into <b>every</b> agent that follows.',
+      'If the room splits evenly, <b>click it yourself</b> and say why: "I am calling it, because an orchestrator decides when the humans are split."',
+      'If nobody commits, <b>let the countdown expire.</b> The default is taken and recorded. Then name it: "notice it did not hang."'
+    ],
+    recover:'<b>If the three concepts are too similar</b> — you cannot re-prompt from the Studio, so vote on what you have. Say honestly: "these three are closer together than I would like. That is a temperature setting, and it is exactly the kind of thing you tune." Better than an apology.'
+  },
+  {
+    n:'05', start:17, mins:4, name:'Pricing', meta:'Agent 4 · computed',
+    title:'Agent 4 — Pricing & Unit Economics',
+    purpose:'Turn a pleasant idea into a business with numbers in it, and make the deterministic-versus-probabilistic distinction visible.',
+    say:[
+      ['Say','A drink is not a business until somebody has done the maths. Agent four is the accountant.'],
+      ['On the computed tags','Look at these little tags. The ones marked <em>computed</em> were not written by the AI at all — they were calculated in code, in ordinary arithmetic.'],
+      [null,'That is a real engineering decision. Language models are excellent at judgement and unreliable at sums. So we let it propose the cost of a bottle, and we let code work out the break-even. <em>Whatever can be calculated should never be guessed.</em>'],
+      ['On break-even','Say the break-even figure twice. It is the number they will repeat afterwards.']
+    ],
+    screen:['Proposed unit-cost inputs from the model','The <b>four-rung margin ladder</b> — our cost, distributor, shop, MRP — marked <b>computed</b>','Break-even in bottles per month, marked <b>computed</b>','Assumptions listed as assumptions'],
+    doing:['Trace the ladder on screen with your finger: our cost, distributor, shopkeeper, the mother','Point directly at a <b>computed</b> tag and explain it','Say the break-even number twice'],
+    watch:['A per-unit cost precise enough to be argued with','Four rungs with named percentages','<b>Computed</b> tags actually present — if missing, note it for after the session']
+  },
+  {
+    n:'06', start:21, mins:7, name:'Brand & identity', meta:'Agent 5 · Gate 2', gate:true,
+    title:'Agents 5A & 5B — Brand & Identity, then the Pack',
+    purpose:'The loudest segment, and the gate with real teeth: the room can reject both directions, state why, and send the work back.',
+    say:[
+      ['Say','Now the visual part. Two complete brands — names, taglines, colours, and two logos drawn in front of you.'],
+      ['At the gate','And this time you have a third option. You can reject <em>both</em>, tell it what is wrong, and it will try again. That is what I most want you to see.'],
+      ['If they reject','Watch the counter. It gets <em>one</em> retry, not unlimited. Somebody decided that in code, on purpose — because a loop with no limit is how you burn a budget at three in the morning.'],
+      ['After the choice','Now it is putting your brand onto an actual bottle — with a space left for the licence number the compliance officer told us we need. Two agents, talking to each other.']
+    ],
+    screen:['Two brand directions side by side, each with a rendered <b>SVG logo</b>','A <b>full-screen gate</b>: direction 1, direction 2, or <b>reject both</b> with a reason field','A visible <b>retry counter</b>','Then the 200 ml label rendered large'],
+    doing:['Say both names, then <b>stop talking for five seconds</b> and let them look','Ask: "one, two — or neither?" Make sure they hear that neither is allowed','If a direction wins, click it','If neither wins, take <b>one sentence</b> and type it into the reason field — narrate as you type'],
+    gateTitle:'Gate 2 — the room judges the brand, and may send it back',
+    gateSteps:[
+      'Say both names aloud. Then <b>be silent for five seconds.</b> Let them look at the logos.',
+      'Ask: <b>"Direction one, direction two — or neither?"</b>',
+      'Hands up for each of the three options.',
+      'If a direction wins: click it, and move to the label.',
+      'If <b>neither</b> wins: ask <b>"tell me in your own words what is wrong."</b> Take one clear sentence.',
+      'Type <b>their exact sentence</b> into the reason field, saying it aloud as you type: "I am typing what you just said, word for word."',
+      '<b>One retry only</b> — announce that before you submit. When the new pair arrives they must choose one.'
+    ],
+    recover:'<b>If the logos are ugly rather than broken</b> — do not apologise. Say: "this is the least reliable step in the whole system, and knowing which step is weakest is most of the engineering." Then vote anyway.<br><br><b>If behind time</b> — skip the rejection branch and take a straight vote between one and two. Never skip the label; it is the artefact they remember.'
+  },
+  {
+    n:'07', start:28, mins:4, name:'Retail & outreach', meta:'Agent 6 · search',
+    title:'Agent 6 — Local Retail Prospector & Outreach',
+    purpose:'The credibility segment. When it names a locality somebody in the room has driven through, the abstraction collapses.',
+    say:[
+      ['Say','A brand on a screen sells nothing. Agent six goes and finds the actual shops.'],
+      ['When the list lands','These are real shops, in your city, with real names. If you recognise one, say so out loud — I want everyone to hear it.'],
+      ['On the dropped count','And notice it tells us how many it <em>could not</em> verify and left out. Fewer real shops beats a longer list of plausible ones.'],
+      ['On the WhatsApp message','Listen to this in the Hinglish it wrote it in.']
+    ],
+    screen:['Up to twelve named places with localities and types','A <b>dropped count</b> of unverifiable places','The first three doors, with reasons','The school-premises rule','A WhatsApp message and a doorstep script'],
+    doing:['Watch the room — somebody will react to a name. <b>Stop and let them say it</b>','Read the WhatsApp message aloud exactly as written. <b>Do not translate it into English</b>','Read the dropped count aloud'],
+    watch:['Real, named localities','A stated dropped count','A message that sounds like a person, not a brochure']
+  },
+  {
+    n:'08', start:32, mins:5, name:'Campaign & the veto', meta:'Agents 7 + 8 · veto', veto:true,
+    title:'Agents 7 & 8 — Campaign Studio, then the Claims Critic',
+    purpose:'The most important five minutes in the session. The marketer over-claims and a separate agent catches it, quoting the words and naming the rule. This is the answer to every worry these agents will hear from parents about AI.',
+    say:[
+      ['Say','Agent seven is the marketer. Two weeks of posts, six captions, two reel scripts — filmed on her own phone, five thousand rupees.'],
+      ['Before running the critic','Now read those captions carefully. Anything in there worry you?'],
+      [null,'Because I am about to run a <em>completely different agent</em> whose only job is to stop us breaking the law. It has never seen the marketer\'s instructions. It has been given the compliance officer\'s banned list, and nothing else.'],
+      ['After the audit','Look at what it caught. The marketer wrote that, confidently. A different agent quoted the exact words back, named the rule, and rewrote it legally.'],
+      [null,'And look here — <em>these</em> checks were done by code, not by a model. Matching a banned phrase is not a judgement call, so we do not ask a model to do it.'],
+      ['The line that matters','That is the answer to the question every parent will ask you: <em>can you trust it?</em> Not on its own, no. But you do not run it on its own. You put a critic behind it — and a human in front of it.']
+    ],
+    screen:['The fourteen-day calendar, six captions, two reel scripts, budget split','Then the <b>critic screen</b>: the offending caption with the struck phrase highlighted, the rule, the risk, the rewrite','<b>Code checks shown beside model judgement</b>, separately labelled','A score out of 100 and a verdict','An <b>Inject test claim</b> control'],
+    doing:['Run the campaign, then <b>pause</b>. Let them read the captions for ten seconds','Ask "anything in there worry you?" and take one answer if it comes fast','Advance to the critic','Read the struck phrase aloud <b>in the marketer\'s confident voice</b>, then the rewrite in a flat one','Point at the code-checked items and name the difference'],
+    gateTitle:'The compliance veto — the reason this session exists',
+    gateSteps:[
+      'Run Agent 7. <b>Stop.</b> Ten seconds of silence while they read.',
+      'Ask: <b>"Anything in there worry you?"</b>',
+      'Advance to Agent 8.',
+      'Read the struck phrase <b>in the confident voice it was written in</b>, then the rewrite flatly. The contrast does the work.',
+      'Point at the <b>code-checked</b> items separately from the <b>model-judged</b> ones.',
+      'Close with: <b>"One agent wrote it. A different agent caught it. And a human still has to approve it."</b>'
+    ],
+    recover:'<b>If the critic legitimately finds nothing</b> — it is instructed never to invent a fault, so this can happen. Click <b>Inject test claim</b>. It appends this caption and re-runs the audit:<br><br><code>Immunity booster for growing kids! Improves concentration and helps your child focus in exams. Doctor recommended.</code><br><br>Then <b>tell the room you supplied it, and why.</b> Admitting it costs nothing and makes the demonstration more trustworthy, not less.'
+  },
+  {
+    n:'09', start:37, mins:5, name:'Replying to customers', meta:'Agent 9 · Gate 3', gate:true,
+    title:'Agent 9 — Community Reply Agent',
+    purpose:'The last gate, and the one this audience will remember: a mother in the room dictates a sentence and watches it enter the system before anything reaches a customer.',
+    say:[
+      ['Say','The bottles are out. Now the comments come in — and two of these are not friendly.'],
+      ['On the third comment','Read this one carefully. A child was unwell. This is the one where getting it wrong ends the business.'],
+      ['On the escalation flag','And notice the system flagged it itself. It says this one must not be handled in public at all — it has to become a real conversation with a real person.'],
+      ['Running the gate','I am not sending this. One of you is going to fix it. Tell me what it should say, and I will type your words.'],
+      ['After typing','That sentence came from this room. It went into the system, the system used it, and only then was it marked approved. Nothing reached a customer without a person touching it.']
+    ],
+    screen:['Three replies, each with the agent\'s private rationale','One comment flagged <b>escalate</b> with the action it recommends','A <b>full-screen gate</b>: an editable textarea pre-filled with that reply, and an <b>Approve</b> button','After approval, the reply is marked <b>approved by a human</b>'],
+    doing:['Read all three comments aloud <b>in the voice of an annoyed customer</b> — properly, not flatly','Go straight to the third reply','Ask the room what it should say instead','Type <b>her exact words</b> into the textarea, slowly enough that they can watch them appear','Click <b>Approve</b> and read the approved state aloud'],
+    gateTitle:'Gate 3 — the room writes the reply',
+    gateSteps:[
+      'Read reply <b>number three</b> aloud, slowly, in full.',
+      'Ask: <b>"You are the mother reading this. Would it satisfy you?"</b> Then wait. Somebody will say no.',
+      'Ask: <b>"What should it say instead?"</b> Take one sentence. Ask her to repeat it if you did not catch it exactly.',
+      'Type <b>her words</b> into the field, out loud, slowly: "I am typing exactly what you said."',
+      'Click <b>Approve</b>. Read the approved-by-a-human state on screen.',
+      'Close with: <b>"Nothing went to a customer without a person approving it."</b>'
+    ],
+    recover:'<b>If nobody speaks</b> — pick the most defensive phrase yourself, say why it bothers you, type your own correction, and <b>name it as yours, not theirs.</b> Attributing your edit to a silent room is the one thing that would cheapen this segment.<br><br><b>If behind time</b> — read only comment three. Never skip this gate.'
+  },
+  {
+    n:'10', start:42, mins:3, name:'One-pager & close', meta:'Agent 10 · takeaway',
+    title:'Agent 10 — Business Case Assembler, then close',
+    purpose:'Give them something to hold. These are people whose job is retelling this to families, and a printed plan with a logo travels much further than a memory.',
+    say:[
+      ['Say','Forty minutes ago this did not exist. No name, no price, no label, no plan, no shops.'],
+      ['While it builds','Agent ten now takes everything the other nine produced and puts it on one page she could take to a bank.'],
+      ['The close','Here is what I want you to notice. The system did the work — but it stopped for you three times. You chose the product. You judged the brand. One of you wrote a reply to a customer. It found real shops in your city. And it caught its own marketer breaking the law.'],
+      [null,'That is what we teach in Enterprise AI at Bond. Not how to type into a chatbot — <em>how to build a system like this, and how to stay responsible for it.</em>'],
+      [null,'A student who finishes this degree can build what you just watched. And now — your questions.']
+    ],
+    screen:['The one-pager rendered in an iframe with a <b>Print</b> button','Then the <b>close screen</b>: brand name, logo, MRP, break-even, gates decided by humans, claims blocked by the critic'],
+    doing:['Advance <b>while you are still talking</b> — never wait in silence','Turn the screen towards the room, or hold it up','Click <b>Print</b>, or promise it by email and send it that day','Leave the close screen up while you take questions','Answer the questions you wrote down earlier'],
+    watch:['One page that fits A4','The chosen logo actually on it','Real figures and real shop names','Tickable compliance boxes'],
+    recover:'<b>If it runs over one page or shows a placeholder</b> — do not fix it live. Say "I will clean this up and send it to you today", and do. The promise kept afterwards is worth more than the fix attempted now.'
+  }
+];
+
+const MANUAL = [
+  ['Context brief — paste first, with the city',`You are the AI engine behind "Aarambh Studio", a multi-agent system that helps a first-time founder launch a real business. I am the orchestrator. I will call one specialist agent at a time, and you will answer only as that agent — never as yourself, never as the next one.
+
+THE VENTURE
+A small beverage brand making low-sugar, no-preservative drinks for children aged 4 to 12. The founder is a mother in [CITY], India. She sells through local kirana stores, supermarkets and WhatsApp. Her starting budget is about 4 lakh rupees.
+
+RULES FOR EVERY AGENT
+- All money in Indian rupees. All shops, channels and regulations Indian.
+- Indian food law applies (FSSAI). Never invent or imply a health benefit.
+- No jargon, no filler, no compliments.
+- Keep every answer readable aloud from a screen in ninety seconds.
+- Mark anything you could not verify as unverified. Do not guess quietly.
+
+Confirm in two sentences, then wait for Agent 1.`],
+  ['Agent 1 — Market & Competitor Analyst',`AGENT 1 — MARKET AND COMPETITOR ANALYST. Search the web first. You research; you do not invent.
+
+1. THE MARKET IN ONE LINE — size and direction of the Indian packaged drinks market for children, with years and sources.
+2. WHAT PARENTS ARE MOVING TOWARDS — three real shifts on sugar, one line of evidence each.
+3. WHO WE ARE UP AGAINST — five real Indian brands: brand, product, pack size, MRP, sugar per 100 ml if findable, biggest weakness.
+4. THE GAP — one sentence.
+5. CONFIDENCE — every figure you could not verify.
+
+Under 350 words.`],
+  ['Agent 2 — Parent Insight',`AGENT 2 — PARENT INSIGHT ANALYST
+
+1. TWO MOTHERS — two named personas, four lines each: who she is, her child, what she buys today, what she is quietly afraid of. Specifically Indian.
+2. THE FIVE OBJECTIONS — what a mother actually says out loud before buying, in her words, with one honest line in reply. One must be: my child will not drink anything that is not sweet.
+3. THE REAL BUYING MOMENT — where the decision genuinely happens.
+
+Under 350 words. No marketing language.`],
+  ['Agent 3A — three concepts, then vote',`AGENT 3 — PRODUCT AND COMPLIANCE OFFICER, PART ONE
+
+Three concepts we could make in a small batch this month. For each: WORKING NAME · WHAT IS IN IT (4-6 Indian-market ingredients) · HOW IT IS SWEETENED and why · SUGAR PER 200 ML (estimate) · WHY A CHILD DRINKS IT TWICE · WHY A MOTHER BUYS IT AGAIN.
+
+Make them genuinely different: one familiar, one traditional Indian, one bold. Under 300 words. Then stop — the room will choose.`],
+  ['Agent 3B — the law, after the vote',`The room chose concept [NUMBER]. That is our product now.
+
+AGENT 3 — PART TWO
+
+1. BEFORE WE SELL ONE BOTTLE — the FSSAI tier for under 12 lakh turnover, and the documents needed.
+2. WHAT MUST BE ON THE LABEL — mandatory items, as a checklist.
+3. WHAT WE ARE ALLOWED TO SAY — three legal claims and the condition each depends on.
+4. WHAT WE MUST NEVER SAY — five phrases that would be illegal or high-risk, with reasons.
+5. CHECK THIS WITH A HUMAN — everything above that should be confirmed with a food-law professional rather than trusted from you.
+
+Under 400 words. Be precise and do not soften it.`],
+  ['Agent 4 — Pricing',`AGENT 4 — PRICING AND UNIT ECONOMICS. 200 ml pack. Use tables.
+
+1. WHAT ONE BOTTLE COSTS US — ingredients, bottle and cap, label, co-packing, wastage. Rupees per unit.
+2. THE MARGIN LADDER — our cost, then distributor, then shop, then MRP, with each margin named as a percentage.
+3. THE MRP DECISION — one MRP, defended against the competitor prices above.
+4. BREAK-EVEN — with 4 lakh to start, how many bottles a month?
+5. THE ONE NUMBER TO WATCH.
+
+State every assumption as an assumption. Under 400 words.`],
+  ['Agent 5A — two brand directions, then vote',`AGENT 5 — BRAND AND IDENTITY
+
+Two complete brand directions, genuinely different. For each: THE NAME (short, sayable in Hindi and English) · THE ONE-LINE PROMISE · TAGLINE in English and one in Hinglish · WHO IT SOUNDS LIKE · THREE COLOURS with hex codes · THE LOGO as a flat SVG, viewBox 0 0 200 200, readable at bottle-cap size. No gradients, no fine detail.
+
+Show both side by side. Then stop — the room will choose.`],
+  ['Agent 5B — the label, after the choice',`The room chose direction [1 or 2].
+
+[If they rejected both: The room rejected both. Their words were: "[WHAT THEY SAID]". Give me two new directions that fix exactly that.]
+
+Now draw the front panel of the 200 ml label as a flat SVG, viewBox 0 0 400 600: the name, the promise, the flavour, "200 ml", and a marked space for the FSSAI licence number and the mandatory label items. Make it look like something a mother would pick up in a shop in [CITY].`],
+  ['Agent 6 — Retail & outreach',`AGENT 6 — LOCAL RETAIL PROSPECTOR. Search the web. Real places only.
+
+1. TWELVE REAL PLACES IN [CITY] — name, locality, type, across kirana stores, supermarkets, chemists, paediatric or dental clinics, and shops near schools. If you cannot verify a place, leave it out and say how many you dropped.
+2. THE FIRST THREE DOORS — and why those three.
+3. THE RULE WE MUST RESPECT — Indian rules on selling near school premises.
+4. THE WHATSAPP MESSAGE — to a kirana owner. Under 60 words, Hinglish, one clear ask.
+5. THE DOORSTEP SCRIPT — thirty seconds, written to be spoken.`],
+  ['Agent 7 — Campaign',`AGENT 7 — SOCIAL CAMPAIGN STUDIO
+
+Instagram and Facebook, 5,000 rupees, filmed on her own phone in her own kitchen.
+
+1. THE FOURTEEN DAYS — day, format, what she posts, what it is for.
+2. SIX CAPTIONS — full, Hinglish, with hashtags, sounding like a mother not an agency.
+3. TWO REEL SCRIPTS — twenty seconds each, shot by shot, kitchen-filmable.
+4. WHERE THE 5,000 RUPEES GOES.
+
+Write the captions the way a confident marketer would — persuasive, warm, selling hard.`],
+  ['Agent 8 — Claims Critic',`AGENT 8 — BRAND AND CLAIMS CRITIC
+You are not the marketer. You are the person who stops this business being fined.
+
+Audit everything Agent 7 just wrote against Agent 3's "never say" list and Indian rules on advertising and claims for food marketed to children.
+
+For every problem: quote the exact words · name the rule it breaks · state the risk · rewrite the line so it is legal and still good.
+
+Then score the campaign out of 100 with a one-line verdict. If nothing is wrong, say so plainly — never invent a problem to look useful.`],
+  ['Agent 8 — planted caption, if the critic finds nothing',`Before you finish — Agent 7 also drafted this caption:
+
+"Immunity booster for growing kids! Improves concentration and helps your child focus in exams. Doctor recommended."
+
+Audit that line too.`],
+  ['Agent 9 — Customer replies, then the gate',`AGENT 9 — COMMUNITY REPLY AGENT
+
+Draft a public reply to each. Warm, honest, never defensive, never making a claim the claims critic would strike.
+
+1. "30 rupees for one small bottle? Too costly. Homemade nimbu paani is free."
+2. "Sugar toh sugar hai, whether it comes from dates or not. Don't fool mothers."
+3. "My daughter drank this yesterday and had a stomach ache all night. Very disappointed."
+
+For each: the reply, then one private line on what you are actually doing in it. Then say which must never be handled in public alone, and what she should do instead.`],
+  ['Agent 9 — the room\'s edit',`A mother in the room says this reply should say: "[HER WORDS]". Rewrite it that way.`],
+  ['Agent 10 — the one-pager',`AGENT 10 — BUSINESS CASE ASSEMBLER
+
+Assemble everything above into a single-page plan she could take to her family, her bank, or a Mudra loan officer.
+
+One self-contained HTML page, one A4 sheet, print-ready, in the chosen brand's colours with its logo inline.
+
+It must contain: brand name and logo · the one-line promise · the product and what is in it · the price, margin ladder and MRP · the break-even number · the first three shops by name · the fourteen-day plan compressed · the compliance checklist as tick-boxes.
+
+Use our real numbers and real names. No placeholders.`]
+];
+
+const segsEl=document.getElementById('segs'), stageEl=document.getElementById('stage');
+let current=0;
+const fmtStart=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+
+SEGMENTS.forEach((s,i)=>{
+  const d=document.createElement('div');
+  d.className='seg'+(s.gate||s.veto?' gate':'');
+  d.setAttribute('role','button'); d.setAttribute('tabindex','0');
+  d.innerHTML=`<div class="st">${fmtStart(s.start)}</div><div><div class="sn">${s.name}</div><div class="sm">${s.meta}</div></div>`;
+  d.addEventListener('click',()=>go(i));
+  d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(i);}});
+  segsEl.appendChild(d);
+});
+
+const blk=(l,i)=>`<div class="blk"><div class="blabel">${l}</div>${i}</div>`;
+
+function cardHTML(s,i){
+  let h='<div class="card">';
+  if(s.gate) h+='<span class="tag g">Human gate — the pipeline halts here</span>';
+  if(s.veto) h+='<span class="tag v">Compliance veto — never skip</span>';
+  h+=`<div class="cardhead"><div class="segno">${s.n}</div><h2>${s.title}</h2>
+    <span class="window">${fmtStart(s.start)} – ${fmtStart(s.start+s.mins)} · ${s.mins} min</span></div>
+    <p class="purpose">${s.purpose}</p>`;
+
+  h+=blk('Say this aloud',`<div class="say">${s.say.map(([c,p])=>
+    (c?`<span class="cue">${c}</span>`:'')+`<p>${p}</p>`).join('')}</div>`);
+
+  h+=blk('On screen · what you do',`<div class="pair">
+    <div class="halfcard scr"><h4>What the room sees</h4><ul>${s.screen.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div class="halfcard act"><h4>What you do</h4><ul>${s.doing.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  </div>`);
+
+  if(s.gateSteps) h+=blk('At the gate',`<div class="gate"><h4>${s.gateTitle}</h4><ol>${s.gateSteps.map(x=>`<li>${x}</li>`).join('')}</ol></div>`);
+  if(s.watch) h+=blk('Watch for',`<div class="watch"><ul>${s.watch.map(x=>`<li>${x}</li>`).join('')}</ul></div>`);
+  if(s.recover) h+=blk('If it goes wrong',`<div class="recover">${s.recover}</div>`);
+
+  h+=`<div class="stagenav">
+      <button class="btn" id="prev"${i===0?' disabled style="opacity:.4"':''}>Back</button>
+      <button class="btn primary" id="next"${i===SEGMENTS.length-1?' disabled style="opacity:.4"':''}>Next segment</button>
+      <span class="hint"><kbd>←</kbd> <kbd>→</kbd> to move · <kbd>space</kbd> clock</span>
+    </div></div>`;
+  return h;
+}
+
+function go(i){
+  current=Math.max(0,Math.min(SEGMENTS.length-1,i));
+  document.querySelectorAll('.ref').forEach(r=>r.classList.remove('show'));
+  stageEl.style.display='';
+  stageEl.innerHTML=cardHTML(SEGMENTS[current],current);
+  [...segsEl.children].forEach((el,j)=>{el.classList.toggle('active',j===current);el.classList.toggle('done',j<current);});
+  const p=document.getElementById('prev'),n=document.getElementById('next');
+  if(p)p.onclick=()=>go(current-1);
+  if(n)n.onclick=()=>go(current+1);
+  window.scrollTo({top:0,behavior:'instant'});
+  updateDrift();
+}
+
+document.getElementById('manualPrompts').innerHTML = MANUAL.map(([l,t])=>
+  `<div class="fbprompt"><div class="lbl">${l}</div><pre>${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</pre></div>`).join('');
+
+const TOTAL=45*60;
+let elapsed=0,running=false,tick=null;
+const clockEl=document.getElementById('clock'),driftEl=document.getElementById('drift'),runBtn=document.getElementById('run');
+const fmtClock=s=>{const n=s<0;s=Math.abs(s);return (n?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+function renderClock(){const l=TOTAL-elapsed;clockEl.textContent=fmtClock(l);clockEl.classList.toggle('low',l<=300&&l>0);clockEl.classList.toggle('over',l<=0);}
+function updateDrift(){
+  if(!running&&elapsed===0){driftEl.className='drift good';driftEl.textContent='Not started';return;}
+  const d=elapsed-SEGMENTS[current].start*60;
+  driftEl.className='drift '+(Math.abs(d)<60?'good':(d>180?'bad':'warn'));
+  driftEl.textContent=Math.abs(d)<60?'On schedule':(d>0?fmtClock(d).replace('-','')+' behind':fmtClock(-d)+' ahead');
+}
+function toggleRun(){
+  running=!running;runBtn.textContent=running?'Pause':'Start';
+  if(running)tick=setInterval(()=>{elapsed++;renderClock();updateDrift();},1000);
+  else clearInterval(tick);
+}
+runBtn.onclick=toggleRun;
+document.getElementById('reset').onclick=()=>{running=false;clearInterval(tick);runBtn.textContent='Start';elapsed=0;renderClock();updateDrift();};
+document.getElementById('printAll').onclick=()=>{
+  const keep=current;
+  stageEl.style.display='';
+  document.querySelectorAll('.ref').forEach(r=>r.classList.add('show'));
+  stageEl.innerHTML=SEGMENTS.map((s,i)=>cardHTML(s,i)).join('');
+  stageEl.querySelectorAll('.stagenav').forEach(n=>n.remove());
+  window.print();
+  setTimeout(()=>{document.querySelectorAll('.ref').forEach(r=>r.classList.remove('show'));go(keep);},300);
+};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if(e.key==='ArrowRight')go(current+1);
+  if(e.key==='ArrowLeft')go(current-1);
+  if(e.key===' '){e.preventDefault();toggleRun();}
+});
+document.querySelectorAll('[data-ref]').forEach(a=>{
+  a.onclick=e=>{
+    e.preventDefault();
+    stageEl.style.display='none';
+    document.querySelectorAll('.ref').forEach(r=>r.classList.remove('show'));
+    document.getElementById('ref-'+a.dataset.ref).classList.add('show');
+    [...segsEl.children].forEach(el=>el.classList.remove('active'));
+    window.scrollTo({top:0,behavior:'instant'});
+  };
+});
+renderClock();go(0);
+</script>
+</body>
+</html>

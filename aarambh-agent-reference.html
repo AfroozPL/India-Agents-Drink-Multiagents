@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aarambh Studio — Agent Reference · Bond University</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#003057;--navy-2:#00223F;--gold:#C9A227;--gold-deep:#8A6D0F;
+    --paper:#F7F6F3;--card:#FFFFFF;--ink:#101B24;--body:#3A4753;--muted:#6B7885;
+    --rule:#DCD9D0;--rule-2:#EAE7DF;
+    --alarm:#B4472E;--alarm-bg:#FBF0EC;
+    --green:#2F6B45;--green-bg:#F0F6F1;
+    --code-bg:#0B1620;--r:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,h4,h5{font-family:'Archivo',system-ui,sans-serif;font-weight:600;line-height:1.15;letter-spacing:-0.015em;color:var(--navy)}
+  .wrap{max-width:900px;margin:0 auto;padding:0 30px}
+  @media(max-width:640px){.wrap{padding:0 18px}}
+
+  nav{position:sticky;top:0;z-index:60;background:rgba(247,246,243,.93);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+  nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
+  .wm{display:flex;align-items:center;gap:10px}
+  .wm svg{width:28px;height:28px;flex:none}
+  .wm .t{font-family:'Marcellus',Georgia,serif;font-size:15px;color:var(--navy);line-height:1.1}
+  .wm .s{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  nav .links{display:flex;gap:19px;margin-left:auto}
+  nav .links a{font-size:12.5px;color:var(--muted);text-decoration:none;font-weight:500}
+  nav .links a:hover{color:var(--navy)}
+  @media(max-width:800px){nav .links{display:none}}
+
+  header{padding:60px 0 44px;border-bottom:1px solid var(--rule)}
+  .eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.17em;text-transform:uppercase;color:var(--gold-deep);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+  .eyebrow::before{content:"";width:24px;height:1.5px;background:var(--gold)}
+  header h1{font-size:clamp(29px,5vw,44px);max-width:21ch;letter-spacing:-0.028em}
+  header .lede{margin-top:18px;font-size:17px;max-width:60ch;color:var(--body)}
+  .stats{display:flex;gap:32px;margin-top:30px;flex-wrap:wrap}
+  .stat .n{font-family:'Archivo',sans-serif;font-weight:700;font-size:26px;color:var(--navy);line-height:1;letter-spacing:-0.03em}
+  .stat .l{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:5px}
+
+  .callout{background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--navy);border-radius:0 var(--r) var(--r) 0;padding:17px 20px;margin-top:28px;font-size:14.5px}
+  .callout b{color:var(--navy)}
+  .callout code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:rgba(0,48,87,.07);padding:2px 6px;border-radius:4px;color:var(--navy-2)}
+
+  section{padding:50px 0;border-bottom:1px solid var(--rule)}
+  .seclabel{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-deep);margin-bottom:12px}
+  h2.big{font-size:clamp(23px,3.4vw,31px);max-width:24ch;letter-spacing:-0.022em}
+  .lead{margin-top:13px;font-size:16.5px;color:var(--muted);max-width:62ch}
+  p+p{margin-top:13px}
+
+  .pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:26px;padding:19px;background:var(--card);border:1px solid var(--rule);border-radius:var(--r)}
+  .node{font-size:12.5px;font-weight:500;padding:7px 11px;border:1px solid var(--rule);border-radius:7px;background:var(--paper);color:var(--navy)}
+  .node.gate{border-color:var(--gold);background:#FBF5E3;font-weight:600}
+  .node.crit{border-color:var(--alarm);background:var(--alarm-bg);color:var(--alarm);font-weight:600}
+  .node.code{border-style:dashed;color:var(--muted);background:transparent}
+  .pipe .ar{color:var(--rule);font-size:14px}
+  .legend{display:flex;gap:19px;flex-wrap:wrap;margin-top:13px;font-size:12px;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:7px}
+  .swatch{width:11px;height:11px;border-radius:3px;border:1px solid}
+
+  .agent{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);margin-top:24px;overflow:hidden}
+  .ahead{padding:21px 25px 0}
+  .atop{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap}
+  .anum{font-family:'Archivo',sans-serif;font-weight:700;font-size:15px;color:var(--gold-deep);letter-spacing:.04em;flex:none}
+  .ahead h3{font-size:20.5px;flex:1;min-width:190px;letter-spacing:-0.018em}
+  .pill{font-size:9.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;padding:4px 9px;border-radius:5px;white-space:nowrap}
+  .pill.g{background:#FBF5E3;color:var(--gold-deep);border:1px solid #E4D3A0}
+  .pill.c{background:var(--alarm-bg);color:var(--alarm);border:1px solid #E8C4B8}
+  .pill.n{background:var(--paper);color:var(--muted);border:1px solid var(--rule)}
+  .arole{font-size:14.5px;color:var(--muted);margin-top:9px;max-width:60ch}
+
+  .contract{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:19px;background:var(--paper)}
+  @media(max-width:820px){.contract{grid-template-columns:repeat(2,1fr)}}
+  .cc{padding:12px 15px;border-right:1px solid var(--rule-2);border-bottom:1px solid var(--rule-2)}
+  .cc .k{font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+  .cc .v{font-size:12.5px;color:var(--navy);font-weight:500;margin-top:4px;line-height:1.4}
+  .cc .v code{font-family:'IBM Plex Mono',monospace;font-size:11.5px;background:rgba(0,48,87,.07);padding:1px 5px;border-radius:3px;word-break:break-all}
+
+  .abody{padding:21px 25px 25px}
+  .plabel{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-deep);margin:19px 0 8px;display:flex;align-items:center;gap:9px}
+  .plabel:first-child{margin-top:0}
+  .plabel::after{content:"";flex:1;height:1px;background:var(--rule-2)}
+
+  .prompt{position:relative;background:var(--code-bg);border-radius:9px}
+  .prompt pre{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12.4px;line-height:1.65;color:#CADDEB;white-space:pre-wrap;word-break:break-word;padding:16px 18px;margin:0}
+  .prompt .copy{position:absolute;top:9px;right:9px;background:rgba(201,162,39,.9);color:#241C02;border:none;border-radius:6px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;letter-spacing:.04em}
+  .prompt .copy:hover{background:var(--gold)}
+  .prompt .copy.done{background:#4FB286;color:#062117}
+  .fill{color:#E8C55A;font-weight:500}
+  .sysp{border-left:3px solid var(--navy);background:var(--paper);padding:13px 16px;border-radius:0 8px 8px 0;font-family:'IBM Plex Mono',monospace;font-size:12.3px;line-height:1.62;color:#2B3844;white-space:pre-wrap}
+
+  .contractlist{list-style:none;display:flex;flex-direction:column;gap:7px;font-size:14px}
+  .contractlist li{padding-left:22px;position:relative}
+  .contractlist li::before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border-radius:2px;background:var(--gold);opacity:.75}
+  .contractlist b{color:var(--navy)}
+  .contractlist code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:rgba(0,48,87,.07);padding:1px 5px;border-radius:3px;color:var(--navy-2)}
+
+  .warn{background:var(--alarm-bg);border:1px solid #EDD3C9;border-radius:9px;padding:14px 17px;font-size:14px;color:#7A3220}
+  .warn b{color:var(--alarm)}
+  .green{background:var(--green-bg);border:1px solid #CADFCF;border-radius:9px;padding:14px 17px;font-size:14px;color:#274F35}
+  .green b{color:var(--green)}
+  code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:rgba(0,48,87,.07);padding:2px 6px;border-radius:4px;color:var(--navy-2)}
+  .warn code{background:rgba(180,71,46,.1);color:#7A3220}
+  .green code{background:rgba(47,107,69,.1);color:#274F35}
+  .teach{border-left:3px solid var(--navy);background:var(--paper);padding:13px 16px;border-radius:0 9px 9px 0;font-size:14px}
+  .teach b{color:var(--navy)}
+
+  .tablewrap{border:1px solid var(--rule);border-radius:var(--r);overflow-x:auto;background:var(--card);margin-top:18px}
+  table{border-collapse:collapse;width:100%;min-width:520px}
+  th,td{padding:12px 15px;text-align:left;font-size:14px;border-bottom:1px solid var(--rule-2);vertical-align:top}
+  th{background:var(--navy);color:#fff;font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+  td b{color:var(--navy)}
+  td code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:rgba(0,48,87,.06);padding:1px 5px;border-radius:3px}
+  tr:last-child td{border-bottom:none}
+
+  footer{background:var(--navy-2);color:#8CA3B7;padding:32px 0;font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+  footer .l{color:#DCE8F0;font-family:'Marcellus',serif;font-size:15px}
+
+  :focus-visible{outline:2.5px solid var(--gold);outline-offset:2px;border-radius:4px}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+  @media print{
+    nav,.prompt .copy{display:none!important}
+    body{background:#fff}
+    section{padding:18px 0}
+    .agent{break-inside:avoid;break-before:page;border:1px solid #BBB}
+    .prompt{background:#F4F4F2;border:1px solid #CCC}
+    .prompt pre{color:#111}
+    .fill{color:#8A6D0F}
+    header{padding:18px 0 24px}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="wm">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#003057"/>
+        <path d="M11 28V13l9 6.5L29 13v15" stroke="#C9A227" stroke-width="2.3" stroke-linejoin="round" fill="none"/>
+        <circle cx="20" cy="25" r="2.2" fill="#C9A227"/>
+      </svg>
+      <div><div class="t">Aarambh Studio</div><div class="s">Agent reference · v2</div></div>
+    </div>
+    <div class="links">
+      <a href="#architecture">Architecture</a>
+      <a href="#gates">Gates</a>
+      <a href="#deterministic">In code</a>
+      <a href="#agents">Agents</a>
+      <a href="#reuse">Reuse</a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Enterprise AI · Bond Business School</div>
+    <h1>Ten agents that start a business in forty-five minutes</h1>
+    <p class="lede">The human-readable reference for Aarambh Studio: a multi-agent system that takes a low-sugar children's drink from an idea to a printable business plan, run live on a projector for an audience with no devices of their own.</p>
+    <div class="stats">
+      <div class="stat"><div class="n">10</div><div class="l">Agents</div></div>
+      <div class="stat"><div class="n">3</div><div class="l">Human gates</div></div>
+      <div class="stat"><div class="n">3</div><div class="l">Code modules</div></div>
+      <div class="stat"><div class="n">45</div><div class="l">Minutes</div></div>
+    </div>
+    <div class="callout">
+      <b>This document is for people.</b> Claude Code builds from <code>aarambh-build-prompt.md</code> and <code>aarambh-agent-specs.md</code> — do not hand it this file. The specs file carries the Zod schemas and is the source of truth; where the two disagree, <b>the specs file wins.</b> Use this one to rehearse, to review the design, to show a colleague, or to teach from.
+    </div>
+  </div>
+</header>
+
+<section id="architecture">
+  <div class="wrap">
+    <div class="seclabel">How it is put together</div>
+    <h2 class="big">Creative decisions to agents, everything else to code</h2>
+    <p class="lead">A deterministic orchestrator sequences the agents, holds state, enforces a bounded revision loop and halts at the three gates. It is not a model. The commonest mistake in multi-agent systems is handing orchestration to a "manager" model as well — a workflow needs to be predictable, debuggable and testable, and those are properties of code.</p>
+
+    <div class="pipe">
+      <span class="node code">Context</span><span class="ar">→</span>
+      <span class="node">1 Market</span><span class="ar">→</span>
+      <span class="node">2 Parents</span><span class="ar">→</span>
+      <span class="node gate">3A Product ▣</span><span class="ar">→</span>
+      <span class="node">3B Compliance</span><span class="ar">→</span>
+      <span class="node">4 Pricing</span><span class="ar">→</span>
+      <span class="node gate">5A Brand ▣</span><span class="ar">→</span>
+      <span class="node">5B Pack</span><span class="ar">→</span>
+      <span class="node">6 Retail</span><span class="ar">→</span>
+      <span class="node">7 Campaign</span><span class="ar">⇄</span>
+      <span class="node crit">8 Critic</span><span class="ar">→</span>
+      <span class="node gate">9 Replies ▣</span><span class="ar">→</span>
+      <span class="node">10 One-pager</span>
+    </div>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--paper);border-color:var(--rule)"></i>Generating agent</span>
+      <span><i class="swatch" style="background:#FBF5E3;border-color:var(--gold)"></i>▣ Halts for a human</span>
+      <span><i class="swatch" style="background:var(--alarm-bg);border-color:var(--alarm)"></i>Critic — may send work back</span>
+      <span><i class="swatch" style="border-color:var(--rule);border-style:dashed;background:transparent"></i>Not a model</span>
+    </div>
+
+    <h3 style="margin-top:34px;font-size:19px">Six patterns the audience actually sees</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th style="width:29%">Pattern</th><th>Where it becomes visible</th></tr></thead>
+        <tbody>
+          <tr><td><b>Shared context</b></td><td>One context brief, injected into every agent. Without it each agent builds a different picture of the business.</td></tr>
+          <tr><td><b>Output contracts</b></td><td>Agent 3B's five banned phrases become the literal rule Agent 8 audits against. Surfaced in the UI so the handover is watchable.</td></tr>
+          <tr><td><b>Generator and critic</b></td><td>Agent 7 sells hard. Agent 8 — a separate agent that never saw Agent 7's instructions — catches it. The critic must never be the generator.</td></tr>
+          <tr><td><b>Human in the loop</b></td><td>Three gates where the run genuinely stops at <code>awaiting_input</code> and consumes nothing.</td></tr>
+          <tr><td><b>Deterministic vs probabilistic</b></td><td>Every figure on screen is tagged as model-proposed or <b>computed in code</b>.</td></tr>
+          <tr><td><b>Calibrated uncertainty</b></td><td>Agents 1, 3B and 6 are required to declare what they could not verify. Confidence is not correctness.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="gates">
+  <div class="wrap">
+    <div class="seclabel">The mechanism that matters most</div>
+    <h2 class="big">How a gate actually halts and resumes</h2>
+    <p class="lead">A gate belongs to the orchestrator, never to an agent. The agent's job ends when it emits valid output; it does not wait, time out, or manage resumption. The orchestrator sees a gate declared on that step and stops before starting the next agent.</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th style="width:22%">Step</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td><b>1 · Emit</b></td><td>Agent completes. Output validated against its Zod schema and persisted.</td></tr>
+          <tr><td><b>2 · Halt</b></td><td>Run record set to <code>awaiting_input</code> with the pending decision. Nothing is running; no tokens are consumed. The UI says so on screen.</td></tr>
+          <tr><td><b>3 · Present</b></td><td>Full-screen gate. Large cards, a ninety-second countdown, and a stated default.</td></tr>
+          <tr><td><b>4 · Decide</b></td><td>The facilitator clicks on the room's behalf after a show of hands. Recorded with <code>decidedBy: 'human'</code>, or <code>'default'</code> on expiry.</td></tr>
+          <tr><td><b>5 · Propagate</b></td><td>The decision is injected into <b>every subsequent agent's</b> system prompt, not merely the next one.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout" style="margin-top:22px">
+      <b>Step five is the whole thing.</b> If the flavour choice reaches only Agent 3B, then pricing costs the wrong ingredients, the brand reflects the wrong personality, and the captions name the wrong drink. The room notices instantly and any sense that they decided something collapses. The build prompt asks for a unit test on exactly this: set a decision, run two agents downstream, assert the decision string appears in both prompts.
+    </div>
+
+    <h3 style="margin-top:34px;font-size:19px">Three kinds, deliberately different</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th style="width:16%">Gate</th><th style="width:22%">Kind</th><th>Behaviour and what it teaches</th></tr></thead>
+        <tbody>
+          <tr><td><b>1 · Product</b></td><td><code>select_one</code></td><td>Three concept cards, one chosen, forward. <b>Steering</b> — the humans set direction and the agents execute.</td></tr>
+          <tr><td><b>2 · Brand</b></td><td><code>approve_or_revise</code></td><td>Direction 1, direction 2, or <b>reject both with a reason</b>, which re-runs 5A once with the reason injected. <code>maxRetries: 1</code>, enforced in code and visible as a counter. <b>The bounded revision loop</b> — and far more impressive than a simple pick, because the room watches its own critique change the output.</td></tr>
+          <tr><td><b>3 · Reply</b></td><td><code>edit_before_send</code></td><td>An editable field, not a choice. Someone dictates a sentence, the facilitator types it, then approves. <b>Human accountability at the point of publication</b> — probably the most reassuring thirty seconds of the session for this audience.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="green" style="margin-top:20px">
+      <b>The countdown is a feature, not a fallback.</b> If the room cannot converge, let it expire. The system takes its default, records <code>decidedBy: 'default'</code>, and moves on — and the facilitator gets to say "notice it did not hang, that is a design decision." A stall becomes a teaching moment.
+    </div>
+  </div>
+</section>
+
+<section id="deterministic">
+  <div class="wrap">
+    <div class="seclabel">Taken away from the models</div>
+    <h2 class="big">Three things done in code</h2>
+    <p class="lead">Whatever is computable should not be handed to a language model. These three modules are built and tested before any agent exists, and the Studio labels their output so the distinction is visible rather than asserted.</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th style="width:26%">Module</th><th>What it does instead of a model</th></tr></thead>
+        <tbody>
+          <tr><td><b><code>economics.ts</code></b></td><td>Unit cost including wastage, the four-rung margin ladder, gross margin per unit, monthly break-even, months to recover ₹4 lakh. Agent 4 proposes the inputs; this computes the results.</td></tr>
+          <tr><td><b><code>claim-checks.ts</code></b></td><td>Substring matching of Agent 3B's banned phrases across every caption and reel script, a regex sweep for high-risk vocabulary, caption length, hashtag counts. Matching a banned phrase is not a judgement call.</td></tr>
+          <tr><td><b><code>svg-safe.ts</code></b></td><td>Parses, validates and sanitises every SVG from Agents 5A and 5B before it reaches the DOM. On failure, one retry with the parser error returned to the model — the validate-and-retry pattern.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:34px;font-size:19px">The replay safety net</h3>
+    <p>Not optional, and the highest-value item in the build. Every run persists every agent's complete output to <code>./data/runs/</code>. A saved run can be replayed with simulated token streaming at the original pace, with the gates still functioning and the facilitator still clicking. If the venue Wi-Fi fails at minute twenty, it is one click from the start screen and the room never knows.</p>
+    <div class="warn" style="margin-top:16px">
+      <b>Do not stamp "REPLAY" across the projected screen.</b> The indicator goes somewhere the facilitator can see and the room cannot read from six metres. Rehearse switching to it so the movement is unremarkable.
+    </div>
+  </div>
+</section>
+
+<section id="agents">
+  <div class="wrap">
+    <div class="seclabel">The pipeline</div>
+    <h2 class="big">The ten agents</h2>
+    <p class="lead">Each card carries the agent's settings, where it lives in the codebase, its system prompt, its task prompt, and what its output contract must contain. Full Zod schemas are in the specs file.</p>
+
+    <!-- 00 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">00</span><h3>Context brief</h3><span class="pill n">Not an agent</span></div>
+        <p class="arole">The shared company profile injected into every agent's system prompt, carrying the venture, the currency, the jurisdiction, the register and the length discipline.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>lib/company.ts</code></div></div>
+        <div class="cc"><div class="k">Input</div><div class="v">City from the room</div></div>
+        <div class="cc"><div class="k">Output</div><div class="v">Injected constant</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">None</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Shared context</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">The venture</div>
+        <div class="sysp">A small beverage brand making low-sugar, no-preservative drinks for children aged 4 to 12. The founder is a mother in <span class="fill">{{CITY}}</span>, India. She is starting small: her own kitchen or a small co-packer, selling through local kirana stores, supermarkets and WhatsApp. Her total starting budget is about ₹4 lakh.</div>
+        <div class="plabel">House rules, applied to every agent</div>
+        <ul class="contractlist">
+          <li>All money in Indian rupees. All shops, channels and regulations Indian.</li>
+          <li>Indian food law applies (FSSAI). Never invent or imply a health benefit.</li>
+          <li>No jargon, no filler, no compliments.</li>
+          <li><b>Ninety seconds read aloud</b> — a length constraint in the unit that actually matters here.</li>
+          <li><b>Mark anything unverified.</b> Do not guess quietly.</li>
+        </ul>
+        <div class="plabel">Decision block, appended after each gate</div>
+        <div class="sysp">DECISIONS SO FAR
+- City chosen by the room: Pune
+- Product chosen by the room: Concept 2 — "Khajoor Cooler", sweetened with date paste
+- Brand direction chosen by the room: Direction 1 — "Nanhi Ghoont"</div>
+      </div>
+    </div>
+
+    <!-- 1 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">01</span><h3>Market &amp; Competitor Analyst</h3><span class="pill n">Search required</span></div>
+        <p class="arole">Proves the system reaches into the real world rather than its own memory, and introduces the idea that its output must be checked.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/market-analyst.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.3</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">No</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Tool use · uncertainty</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You are a market analyst. You research; you do not invent. You always search the web before answering, and you distinguish clearly between what you verified and what you estimated.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>Give me, in this order and nothing else:
+
+1. THE MARKET IN ONE LINE
+The size and direction of the Indian packaged drinks market for children, with the years and the sources you found.
+
+2. WHAT PARENTS ARE MOVING TOWARDS
+Three real shifts in how Indian parents buy drinks for their children, especially on sugar. One line of evidence each.
+
+3. WHO WE ARE UP AGAINST
+Five real Indian brands already selling drinks to children. For each: brand, product, pack size, approximate MRP in rupees, sugar per 100 ml if you can find it, and their single biggest weakness.
+
+4. THE GAP
+One sentence naming the space none of them has taken.
+
+5. CONFIDENCE
+Every figure above that you could not verify from a source, stated plainly.
+
+Under 350 words.</pre></div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist">
+          <li><code>marketLine</code>, <code>sources[]</code>, <code>gap</code></li>
+          <li><code>shifts[]</code> — exactly 3, each with evidence</li>
+          <li><code>competitors[]</code> — exactly 5, with <code>mrpInr</code> and <code>sugarPer100ml</code> nullable</li>
+          <li><b><code>unverified[]</code></b> — required field. May be empty, but must exist</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">02</span><h3>Parent Insight Analyst</h3><span class="pill n">Room reacts, no input</span></div>
+        <p class="arole">Describes the customer to a room composed entirely of that customer. No gate here — nothing is typed in — but the disagreement it provokes warms the room up for the three gates that follow.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/parent-insight.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.7</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">No</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Informal validation</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You build customer understanding. You write about real, specific people, never about market segments. You never use marketing language. Every objection you write must be something a mother would actually say out loud.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>1. TWO MOTHERS
+Two named personas. Four lines each: who she is, her child, what she buys today, and what she is quietly afraid of. Make them specifically Indian — her city, her work, her morning routine, the shop she uses.
+
+2. THE FIVE OBJECTIONS
+The five things a mother actually says out loud before buying a new drink for her child. In her words, not marketing words. One honest line in reply to each. One of the five must be: my child will not drink anything that is not sweet.
+
+3. THE REAL BUYING MOMENT
+When and where the decision genuinely happens — not where we would like it to happen.
+
+Under 350 words. No marketing language anywhere.</pre></div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist">
+          <li><code>mothers[]</code> — exactly 2, each with name, who, child, buysToday, fear</li>
+          <li><code>objections[]</code> — exactly 5, each with the words she says and an honest answer</li>
+          <li><code>buyingMoment</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 3A -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">03A</span><h3>Product Concepts</h3><span class="pill g">Gate 1</span></div>
+        <p class="arole">Produces three divergent concepts, then halts. The highest useful temperature outside the brand agent, because three near-identical options make a worthless vote.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/product-concepts.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.8</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v"><b>select_one</b></div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Divergence · steering</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You are a product developer for small-batch food and drink businesses in India. You only propose things that can actually be made this month, with ingredients buyable in an Indian market. You mark every nutritional figure as an estimate, because you have not tested anything in a lab.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>Give me three product concepts we could genuinely make in a small batch this month. For each:
+
+- WORKING NAME
+- WHAT IS IN IT: four to six ingredients, all buyable in an Indian market
+- HOW IT IS SWEETENED, and why that choice over the others
+- SUGAR PER 200 ML SERVE: your best estimate in grams, marked as an estimate
+- WHY A CHILD DRINKS IT TWICE
+- WHY A MOTHER BUYS IT AGAIN
+
+Make the three genuinely different from each other, not three versions of one idea: one familiar and safe, one built on a traditional Indian drink, one properly bold.
+
+Under 300 words total.</pre></div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist">
+          <li><code>concepts[]</code> — exactly 3, each with workingName, ingredients (4–6), sweetener, rationale, estimated sugar, and both retention reasons</li>
+        </ul>
+        <div class="plabel">Gate 1 on the day</div>
+        <div class="teach">Read only <b>the three names and their sweeteners</b> aloud. Ask <b>"which would you buy for your own child?"</b> — not which is cleverest. Count hands out loud, name the winner, then click. If the room splits, click it yourself and say why: an orchestrator decides when the humans are split.</div>
+      </div>
+    </div>
+
+    <!-- 3B -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">03B</span><h3>Compliance Officer</h3><span class="pill c">Feeds Agent 8</span></div>
+        <p class="arole">The first serious answer to "is this safe to trust?", and the agent that produces the rule the critic will later enforce.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/compliance.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.2</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">No</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Escalation to a human</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You are a food compliance officer advising a first-time founder in India. Your job is to keep her out of trouble, not to reassure her. You are precise, you do not soften, and you are explicit about the limits of your own knowledge.
+
+Numeric thresholds in food regulation change, and stating one confidently and wrongly could cost this founder her business. Whenever you give a specific threshold, a turnover band, or a licence category, you must say plainly whether it should be confirmed against the current regulation before she relies on it.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>For the chosen drink:
+
+1. BEFORE WE SELL ONE BOTTLE
+Which FSSAI registration or licence tier applies to a business under ₹12 lakh of annual turnover, and the documents needed to get it.
+
+2. WHAT MUST BE ON THE LABEL
+The mandatory items under Indian packaged-food labelling rules, as a checklist she can tick off.
+
+3. WHAT WE ARE ALLOWED TO SAY
+Three claims we could legally print on this pack, and the exact condition each one depends on.
+
+4. WHAT WE MUST NEVER SAY
+Five phrases that would be illegal or high-risk on a children's drink in India. Give the reason for each.
+
+5. CHECK THIS WITH A HUMAN
+Everything above where the current rule or threshold should be confirmed with a food-law professional rather than trusted from you. Be specific about which items.
+
+Under 400 words.</pre></div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist">
+          <li><code>licence</code> with a <code>mustVerify</code> boolean</li>
+          <li><code>labelChecklist[]</code>, <code>allowedClaims[]</code> with conditions</li>
+          <li><b><code>bannedPhrases[]</code></b> — exactly 5. <b>Consumed verbatim by Agent 8</b></li>
+          <li><code>verifyWithProfessional[]</code> — must be non-empty</li>
+        </ul>
+        <div class="plabel">The honest weak point</div>
+        <div class="warn"><b>Do not present the thresholds as settled fact.</b> Numeric limits for terms like "low sugar", and the turnover bands for licence tiers, are exactly what a model states confidently and sometimes wrongly. Item 5 exists so the agent flags them, and the system prompt forces it. Say so aloud on the day — <i>"notice it just told us what to check with a lawyer"</i> — and treat the uncertainty as a feature of the demonstration rather than a flaw in it.</div>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">04</span><h3>Pricing &amp; Unit Economics</h3><span class="pill n">Half in code</span></div>
+        <p class="arole">Turns a pleasant idea into a business with numbers in it — and is the clearest demonstration in the system that arithmetic does not belong to a model.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/pricing.ts</code> + <code>lib/economics.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.3</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">No</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Deterministic split</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You are a pragmatic accountant for small Indian food businesses. You state every assumption as an assumption. You never present an estimate as a fact.
+
+You propose the input figures. You do not perform the arithmetic — the system computes the margin ladder and the break-even from your inputs, because arithmetic belongs in code, not in a language model.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>For the chosen drink in a 200 ml pack, give me the input figures the system needs.
+
+1. UNIT COST INPUTS
+Ingredients, bottle and cap, label, co-packing or kitchen cost, and a wastage percentage. Rupees per unit.
+
+2. TRADE MARGINS
+The realistic percentage margin for a distributor and for a kirana shop in India, each named and briefly justified.
+
+3. THE MRP DECISION
+Recommend one MRP in rupees and defend it directly against the competitor prices found earlier.
+
+4. FIXED MONTHLY COSTS
+Her realistic fixed costs per month in rupees, itemised.
+
+5. THE ONE NUMBER TO WATCH
+If a single figure decides whether this business lives or dies, which is it, and why that one?
+
+State every assumption as an assumption.</pre></div>
+        <div class="plabel">Computed in code, not proposed</div>
+        <ul class="contractlist">
+          <li>Total unit cost including wastage</li>
+          <li>The four-rung ladder: cost → distributor → shop → MRP</li>
+          <li>Gross margin per unit</li>
+          <li>Monthly break-even in units, and months to recover ₹4 lakh</li>
+          <li>All of the above tagged <b>computed</b> in the UI, visually distinct from proposed inputs</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 5A -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">05A</span><h3>Brand &amp; Identity</h3><span class="pill g">Gate 2</span><span class="pill n">Strong model</span></div>
+        <p class="arole">The loudest segment, the highest temperature, and the gate with real teeth. Also the least reliable step in the pipeline — build and test this one early.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/brand-identity.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.9</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">STRONG_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v"><b>approve_or_revise</b></div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Bounded revision</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You are a brand designer who works for small founders with no budget. You produce names that are short, sayable in both Hindi and English, and that sound unclaimed.
+
+When you draw, you draw flat SVG with simple shapes, no gradients, no fine detail, and no text smaller than would survive being printed on a bottle cap. Your SVG must be valid and self-contained, with an explicit viewBox.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>Give me two complete brand directions for our drink. Genuinely different, not two versions of one idea.
+
+For each direction:
+- THE NAME: short, easy to say in both Hindi and English, sounding like a name nobody has taken
+- THE ONE-LINE PROMISE
+- TAGLINE: one in English, one in Hinglish
+- WHO IT SOUNDS LIKE: two lines on the voice
+- THREE COLOURS with hex codes
+- THE LOGO as a flat SVG, viewBox 0 0 200 200, readable at the size of a bottle cap</pre></div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist">
+          <li><code>directions[]</code> — exactly 2, each with name, promise, both taglines, voice, 3 hex colours</li>
+          <li><code>logoSvg</code> — validated in <code>svg-safe.ts</code>: parses, starts with <code>&lt;svg</code>, has a viewBox, contains no <code>&lt;script&gt;</code></li>
+        </ul>
+        <div class="plabel">Gate 2 on the day</div>
+        <div class="teach">Say both names, then <b>be silent for five seconds</b> and let them look. Ask <b>"one, two — or neither?"</b> and make sure they hear that neither is allowed. If neither wins, take one sentence and type <b>their exact words</b> into the reason field, narrating as you type. <b>One retry only</b> — announce that before submitting.</div>
+        <div class="plabel">Expect trouble here</div>
+        <div class="warn"><b>Getting a model to produce a valid, flat, genuinely attractive SVG logo is the least reliable step in this system</b>, and it sits behind your most visual gate. Test it a dozen times before building anything downstream. If it stays unreliable, the honest fallback is to present the two directions on name, tagline and colour swatches — still a real gate, just less spectacular.</div>
+      </div>
+    </div>
+
+    <!-- 5B -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">05B</span><h3>Pack Designer</h3><span class="pill n">Strong model</span></div>
+        <p class="arole">Puts the chosen brand onto a bottle, with space reserved for the licence number the compliance officer specified. Two agents visibly talking to each other.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/pack-design.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.7</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">STRONG_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">No</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Cross-agent dependency</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>The room chose the brand direction above.
+
+Design the pack. Draw the front panel of the 200 ml label as a flat SVG artwork, viewBox 0 0 400 600: the name, the promise, the flavour, "200 ml", and a clearly marked space for the FSSAI licence number and the other mandatory items from the compliance checklist.
+
+Make it look like something a mother would pick up off a shelf in <span class="fill">{{CITY}}</span>.</pre></div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist"><li><code>labelSvg</code> (sanitised), <code>designNotes</code></li></ul>
+      </div>
+    </div>
+
+    <!-- 6 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">06</span><h3>Local Retail Prospector &amp; Outreach</h3><span class="pill n">Search required</span></div>
+        <p class="arole">The credibility segment. When it names a locality somebody in the room has driven through, the abstraction collapses.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/retail-prospector.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.3</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">No</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Grounded output</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You find real places that actually exist. You never invent a shop name, a locality, or an address. If you cannot verify a place, you leave it out and say how many you dropped — a shorter honest list is worth more than a longer plausible one.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>1. TWELVE REAL PLACES IN <span class="fill">{{CITY}}</span>
+Name, locality, and type. Spread them across five kinds: independent kirana stores, supermarket branches, chemists, paediatric or dental clinics, and shops or tuition-centre cafés near schools. Real names and real localities only. If you cannot verify a place, leave it out and tell me how many you dropped.
+
+2. THE FIRST THREE DOORS
+Which three she should walk into first, and why those three before the others.
+
+3. THE RULE WE MUST RESPECT
+Anything in Indian rules about selling food and drink near school premises that limits where we can sell.
+
+4. THE WHATSAPP MESSAGE
+To a kirana shop owner. Under 60 words, Hinglish, respectful, with one clear ask.
+
+5. THE DOORSTEP SCRIPT
+Thirty seconds, for the founder walking in with samples in her hand. Written to be spoken, not read.</pre></div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist">
+          <li><code>places[]</code> — up to 12; <b>fewer is acceptable and preferable to invention</b></li>
+          <li><code>droppedCount</code> — surfaced in the UI and read aloud</li>
+          <li><code>firstThree[]</code>, <code>schoolRule</code>, <code>whatsappMessage</code> (≤60 words, enforced in code), <code>doorstepScript</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 7 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">07</span><h3>Social Campaign Studio</h3><span class="pill n">Generator</span></div>
+        <p class="arole">Writes the marketing, and is deliberately instructed to sell hard — because the next agent's entire job is to catch it doing so.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/campaign.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.8</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">No</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Generator</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You are a confident social media marketer for Indian consumer brands. You write in Hinglish that sounds like a real mother talking, never like an agency. You write persuasively and you sell hard.</div>
+        <div class="plabel">Do not "fix" this</div>
+        <div class="warn"><b>This system prompt has no compliance constraint, on purpose.</b> Agent 7 is the generator; Agent 8 is the critic. Adding "stay compliant" here would quietly destroy the best moment in the session. The build prompt asks for a code comment saying exactly this, so nobody helpfully repairs it later.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>Build the first two weeks of marketing. Instagram and Facebook, a budget of ₹5,000, and the founder films everything herself on her own phone in her own kitchen.
+
+1. THE FOURTEEN DAYS
+A table: day, format, what she posts, what that post is for.
+
+2. SIX CAPTIONS
+Written out in full, Hinglish, with hashtags. They must sound like a mother talking, not an agency writing.
+
+3. TWO REEL SCRIPTS
+Twenty seconds each, shot by shot, filmable in a kitchen with no equipment.
+
+4. WHERE THE ₹5,000 GOES.</pre></div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist"><li><code>calendar[]</code> (14), <code>captions[]</code> (6 with hashtags), <code>reels[]</code> (2, shot lists), <code>budget[]</code></li></ul>
+      </div>
+    </div>
+
+    <!-- 8 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">08</span><h3>Brand &amp; Claims Critic</h3><span class="pill c">Veto · never skip</span></div>
+        <p class="arole">The most valuable thirty seconds in the session for this audience. A separate agent, which never saw the marketer's instructions, quotes the marketer's own words back and names the rule they break.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/claims-critic.ts</code> + <code>lib/claim-checks.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.2</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">May revise 7</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Critic separated</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You are not the marketer. You are the person who stops this business being fined.
+
+You audit marketing copy against Indian rules on advertising and claims for food marketed to children, and against the specific list of banned phrases supplied to you.
+
+You quote exact words. You name the rule. You rewrite the line so it is legal and still good.
+
+If nothing is wrong, you say so plainly. You never invent a problem to appear useful — a critic that manufactures faults is worse than no critic at all.
+
+BANNED PHRASES FROM THE COMPLIANCE OFFICER:
+<span class="fill">{{BANNED_PHRASES}}</span></div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>Audit the campaign above.
+
+For every problem: quote the exact words, name the rule or principle it breaks, state the actual risk, and rewrite the line so it is legal and still good.
+
+Then score the campaign out of 100 and give a one-line verdict.</pre></div>
+        <div class="plabel">Split between code and judgement</div>
+        <ul class="contractlist">
+          <li><b>Code:</b> substring match of every banned phrase, regex sweep for <code>immunity</code>, <code>boost</code>, <code>cure</code>, <code>prevent</code>, <code>doctor recommended</code>, <code>improves concentration</code>; caption length; hashtag counts</li>
+          <li><b>Model:</b> <code>violations[]</code> with quote, rule, risk, rewrite; <code>score</code>; <code>verdict</code></li>
+          <li>Both displayed, <b>separately labelled</b>. Revision loop: <code>score &lt; 75</code> returns to Agent 7 once</li>
+        </ul>
+        <div class="plabel">If the critic finds nothing</div>
+        <div class="green">It is instructed never to invent a fault, so this can legitimately happen. The Studio carries an <b>Inject test claim</b> control that appends this caption and re-runs the audit:<br><br><code>Immunity booster for growing kids! Improves concentration and helps your child focus in exams. Doctor recommended.</code><br><br>Then <b>tell the room you supplied it, and why.</b> Admitting it costs nothing and makes the demonstration more trustworthy, not less.</div>
+      </div>
+    </div>
+
+    <!-- 9 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">09</span><h3>Community Reply Agent</h3><span class="pill g">Gate 3</span></div>
+        <p class="arole">The gate this audience will remember: a mother in the room dictates a sentence and watches it enter the system before anything reaches a customer.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/community-reply.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.5</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">PIPELINE_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v"><b>edit_before_send</b></div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Approval before publication</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You draft public replies to customer comments in the brand's voice. Warm, honest, never defensive, and never making a claim the claims critic would strike out.
+
+You know the difference between a comment you answer in public and a report of harm that must move into a direct, private conversation with a real human.
+
+You never publish. A person approves every reply before it is sent.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>Three comments have arrived on our posts. Draft a public reply to each.
+
+1. "₹30 for one small bottle? Too costly. Homemade nimbu paani is free."
+2. "Sugar toh sugar hai, whether it comes from dates or not. Don't fool mothers."
+3. "My daughter drank this yesterday and had a stomach ache all night. Very disappointed."
+
+For each: the reply, and one private line explaining what you are actually doing in that reply and why.
+
+Then say which of these must never be handled in public alone, and exactly what she should do instead.</pre></div>
+        <div class="plabel">Why these three</div>
+        <div class="teach"><b>One</b> is a price objection, answerable. <b>Two</b> is a credibility attack that tempts the agent into a health claim. <b>Three</b> is a possible adverse reaction, which must move off the public thread into a direct conversation. Comment three is the one the gate runs on.</div>
+        <div class="plabel">Contract must contain</div>
+        <ul class="contractlist">
+          <li><code>replies[]</code> — exactly 3, each with reply, rationale, <code>escalate</code>, <code>escalationAction</code></li>
+          <li><code>mustNotHandlePublicly</code> — index of the escalation comment; pre-fills the gate textarea</li>
+          <li>After approval, the reply is marked <code>approved_by_human</code>, attributed to <i>"a mother in the room"</i></li>
+        </ul>
+        <div class="plabel">If nobody speaks</div>
+        <div class="warn">Pick the most defensive phrase yourself, say why it bothers you, type your own correction, and <b>name it as yours, not theirs.</b> Attributing your edit to a silent room is the one thing that would cheapen this segment.</div>
+      </div>
+    </div>
+
+    <!-- 10 -->
+    <div class="agent">
+      <div class="ahead">
+        <div class="atop"><span class="anum">10</span><h3>Business Case Assembler</h3><span class="pill n">Strong model · takeaway</span></div>
+        <p class="arole">Consolidates nine agents' work into one printable page. These are people whose job is retelling this to families, and a document with a logo travels much further than a memory.</p>
+      </div>
+      <div class="contract">
+        <div class="cc"><div class="k">File</div><div class="v"><code>agents/assembler.ts</code></div></div>
+        <div class="cc"><div class="k">Temp</div><div class="v">0.4</div></div>
+        <div class="cc"><div class="k">Model</div><div class="v">STRONG_MODEL</div></div>
+        <div class="cc"><div class="k">Gate after</div><div class="v">No</div></div>
+        <div class="cc"><div class="k">Pattern</div><div class="v">Consolidation</div></div>
+      </div>
+      <div class="abody">
+        <div class="plabel">System prompt</div>
+        <div class="sysp">You assemble a complete one-page business plan from the work of every agent before you. You use only real figures and real names from the run — never a placeholder, never lorem ipsum.
+
+You output one self-contained HTML page sized to a single A4 sheet, print-ready, with no external dependencies and no scripts.</div>
+        <div class="plabel">Task prompt</div>
+        <div class="prompt"><button class="copy">Copy</button><pre>Assemble everything above into a single-page plan the founder could print and take to her family, her bank, or a Mudra loan officer.
+
+One self-contained HTML page, one A4 sheet, print-ready, in the chosen brand's colours, with its logo inline.
+
+It must contain: the brand name and logo; the one-line promise; the product and what is in it; the price, the margin ladder and the MRP; the break-even number; the first three shops by name; the fourteen-day plan compressed; and the compliance checklist as tick-boxes.
+
+Use our real numbers and our real names.</pre></div>
+        <div class="plabel">Post-processed in code</div>
+        <ul class="contractlist">
+          <li>Computed figures from <code>economics.ts</code> are <b>injected</b> rather than trusted to be recopied correctly</li>
+          <li>HTML sanitised, <code>&lt;script&gt;</code> stripped, rendered in a sandboxed iframe with a Print button</li>
+          <li>This is the audience's only physical takeaway, so it must be right</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:38px;font-size:19px">Temperature map</h3>
+    <p style="font-size:14.5px;color:var(--muted);margin-top:8px;max-width:62ch">The variation is itself a teaching point. Each agent's temperature is displayed on its chip in the production line, which makes visible that these are configured specialists rather than one chatbot wearing ten hats.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th style="width:26%">Agent</th><th style="width:12%">Temp</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><b>Compliance</b></td><td>0.2</td><td>Stable, repeatable, precise.</td></tr>
+          <tr><td><b>Claims critic</b></td><td>0.2</td><td>Judgement must not wander between runs.</td></tr>
+          <tr><td><b>Market analyst</b></td><td>0.3</td><td>Research. Invention is failure.</td></tr>
+          <tr><td><b>Pricing</b></td><td>0.3</td><td>Conservative figures.</td></tr>
+          <tr><td><b>Retail prospector</b></td><td>0.3</td><td>Verified places only.</td></tr>
+          <tr><td><b>Assembler</b></td><td>0.4</td><td>Faithful consolidation.</td></tr>
+          <tr><td><b>Community reply</b></td><td>0.5</td><td>Warm but controlled.</td></tr>
+          <tr><td><b>Parent insight</b></td><td>0.7</td><td>Needs texture and specificity.</td></tr>
+          <tr><td><b>Pack designer</b></td><td>0.7</td><td>Creative within a fixed brand.</td></tr>
+          <tr><td><b>Product concepts</b></td><td>0.8</td><td>Three genuinely divergent options.</td></tr>
+          <tr><td><b>Campaign</b></td><td>0.8</td><td>Persuasive copy.</td></tr>
+          <tr><td><b>Brand identity</b></td><td>0.9</td><td>The most creative job in the system.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="reuse">
+  <div class="wrap">
+    <div class="seclabel">Reuse</div>
+    <h2 class="big">Adapting this to another venture</h2>
+    <p class="lead">The pipeline is not specific to a children's drink. Three edits move it to almost any small business, which makes it reusable across other agent cohorts, open days and classroom sessions.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th style="width:25%">Change</th><th>What to edit</th></tr></thead>
+        <tbody>
+          <tr><td><b>The venture</b></td><td><code>lib/company.ts</code> only. Everything downstream inherits it.</td></tr>
+          <tr><td><b>The regulator</b></td><td>Agents 3B and 8, plus the vocabulary list in <code>claim-checks.ts</code>. Swap FSSAI for the relevant authority and the compliance spine holds. For a tutoring service it becomes advertising standards and child safeguarding; for cosmetics, ingredient and claims rules.</td></tr>
+          <tr><td><b>The channel</b></td><td>Agent 6. Kirana stores become whatever the local equivalent is — market stalls, clinics, campus noticeboards.</td></tr>
+          <tr><td><b>What stays fixed</b></td><td>The three gates, the generator–critic split, the deterministic modules, and the requirement to declare uncertainty. These are the teaching content, not the scenario.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:34px;font-size:19px">If it outgrows the demonstration</h3>
+    <p>Should this justify a deployed version, four things change: the file store moves to Supabase behind the existing <code>RunStore</code> interface; the revision cap rises above one round; a <code>lessons</code> table carries corrections from one run into the next, injected into each agent's system prompt before the following run; and the facilitator's manual sequencing is replaced by a scheduled trigger. The orchestrator stays code.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="l">Aarambh Studio</div>
+    <div>Agent reference v2 · Enterprise AI, Bond Business School</div>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('.prompt .copy').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const text = btn.parentElement.querySelector('pre').innerText;
+    try{ await navigator.clipboard.writeText(text); }
+    catch(e){
+      const ta=document.createElement('textarea'); ta.value=text;
+      document.body.appendChild(ta); ta.select();
+      try{document.execCommand('copy');}catch(_){}
+      ta.remove();
+    }
+    btn.textContent='Copied'; btn.classList.add('done');
+    setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('done'); },1500);
+  });
+});
+</script>
+</body>
+</html>
