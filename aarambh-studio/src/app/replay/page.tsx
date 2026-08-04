@@ -1,7 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import rehearsalRunRaw from '@/data/rehearsal-run.json';
+import { useState } from 'react';
+import branch0Raw from '@/data/jaipur/branch-0.json';
+import branch1Raw from '@/data/jaipur/branch-1.json';
+import branch2Raw from '@/data/jaipur/branch-2.json';
 import type { RunRecord, StepRecord, PendingGate, GateOption } from '@/lib/store/types';
 import type { Decision } from '@/lib/company';
 import type { ProductConcepts, BrandIdentity, CommunityReply } from '@/lib/agents/types';
@@ -19,10 +21,23 @@ import { REPLAY_SCRIPT } from '@/lib/replay/script';
  *
  * `/studio/[id]` is driven by a live server: an in-memory engine, a file
  * store, and an SSE stream. None of that exists here on purpose — this route
- * is what makes the Studio safe to put a public link on. It reads one
- * completed run, bundled at build time (`src/data/rehearsal-run.json`), and
- * plays it back with local state and timers. No server call, no API key, no
- * write to disk, no cost, for any number of concurrent visitors.
+ * is what makes the Studio safe to put a public link on. It plays back real,
+ * complete, live-generated runs, bundled at build time
+ * (`src/data/jaipur/branch-*.json`), with local state and timers. No server
+ * call, no API key, no write to disk, no cost, for any number of concurrent
+ * visitors.
+ *
+ * THE THREE BRANCHES. Agents 1, 2 and 3A (market, parent insight, the three
+ * product concepts) are identical across all three files — they were
+ * generated once, before any concept was chosen, because nothing about them
+ * depends on which one is. Everything from Agent 3B (compliance) onward was
+ * generated three times, live, once per concept — see
+ * `scripts/generate-jaipur-branches.ts`. So the product gate here is a real
+ * fork: whichever concept a visitor picks, pricing, brand, pack, retail,
+ * campaign and the one-pager all genuinely belong to that concept. The brand
+ * and reply gates still reveal what that branch's own room actually decided,
+ * the same honest-reveal pattern as before — full branching there would mean
+ * six complete downstream stories instead of three.
  *
  * It reuses the real screens — ProductionLine, GateScreen, CloseScreen,
  * OnePager, AgentOutput — so what a visitor sees is the actual UI, not a
@@ -31,13 +46,19 @@ import { REPLAY_SCRIPT } from '@/lib/replay/script';
  * typing itself out.
  */
 
-const run = rehearsalRunRaw as unknown as RunRecord;
+const branches = [branch0Raw, branch1Raw, branch2Raw] as unknown as RunRecord[];
+const CITY = branches[0].city;
 
 const REVEAL_DELAY_MS = 650;
 
-type GateContext = { gate: PendingGate; decisionKey: Decision['key'] };
+type GateContext = {
+  gate: PendingGate;
+  decisionKey: Decision['key'];
+  /** Only the product gate actually forks the story — see file header. */
+  branching: boolean;
+};
 
-function buildGate(agentId: string): GateContext {
+function buildGate(run: RunRecord, agentId: string): GateContext {
   const step = run.steps.find((s) => s.agentId === agentId)!;
   const expiresAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
 
@@ -45,6 +66,7 @@ function buildGate(agentId: string): GateContext {
     const options = conceptGateOptions(step.output as ProductConcepts);
     return {
       decisionKey: 'product',
+      branching: true,
       gate: {
         kind: 'select_one',
         agentId,
@@ -62,6 +84,7 @@ function buildGate(agentId: string): GateContext {
     const options: GateOption[] = brandGateOptions(step.output as BrandIdentity);
     return {
       decisionKey: 'brand',
+      branching: false,
       gate: {
         kind: 'approve_or_revise',
         agentId,
@@ -70,8 +93,8 @@ function buildGate(agentId: string): GateContext {
         defaultChoice: '0',
         expiresAt,
         retriesUsed: 0,
-        // Zero hides "Neither — send it back": this saved run never took that
-        // branch, so there is no revised content to reveal if a visitor did.
+        // Zero hides "Neither — send it back": this branch never took that
+        // path, so there is no revised content to reveal if a visitor did.
         maxRetries: 0,
       },
     };
@@ -82,6 +105,7 @@ function buildGate(agentId: string): GateContext {
   const option = replyGateOption(replies, idx);
   return {
     decisionKey: 'reply',
+    branching: false,
     gate: {
       kind: 'edit_before_send',
       agentId,
@@ -96,7 +120,7 @@ function buildGate(agentId: string): GateContext {
   };
 }
 
-const PENDING_STEPS: StepRecord[] = run.steps.map((s) => ({
+const PENDING_STEPS: StepRecord[] = branches[0].steps.map((s) => ({
   ...s,
   status: 'pending',
   output: null,
@@ -106,6 +130,7 @@ const PENDING_STEPS: StepRecord[] = run.steps.map((s) => ({
 
 export default function Replay() {
   const [started, setStarted] = useState(false);
+  const [runIdx, setRunIdx] = useState<number | null>(null);
   const [steps, setSteps] = useState<StepRecord[]>(PENDING_STEPS);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [advance, setAdvance] = useState<{ nextStep: string; nextTitle: string } | null>(null);
@@ -114,12 +139,18 @@ export default function Replay() {
   const [visitorCityGuess, setVisitorCityGuess] = useState('');
   const [done, setDone] = useState(false);
   const [showOnePager, setShowOnePager] = useState(false);
-  const cursor = useRef(0);
+  const [cursor, setCursor] = useState(0);
 
-  function playFrame() {
-    const frame = REPLAY_SCRIPT[cursor.current];
+  // Before the product gate resolves, every branch's steps 01/02/03A are
+  // identical, so branch 0 stands in. After it resolves, this switches to the
+  // visitor's actual branch and every step from compliance onward comes from
+  // their choice.
+  const activeRun = runIdx === null ? branches[0] : branches[runIdx];
+
+  function playFrame(from: number, run: RunRecord) {
+    const frame = REPLAY_SCRIPT[from];
     if (!frame) return;
-    cursor.current += 1;
+    setCursor(from + 1);
 
     setActiveId(frame.agentId);
     setSteps((prev) => prev.map((s) => (s.agentId === frame.agentId ? { ...s, status: 'running' } : s)));
@@ -131,7 +162,7 @@ export default function Replay() {
       if (frame.control.kind === 'hold') {
         setAdvance({ nextStep: frame.control.nextStep, nextTitle: frame.control.nextTitle });
       } else if (frame.control.kind === 'gate') {
-        setGate(buildGate(frame.agentId));
+        setGate(buildGate(run, frame.agentId));
       } else {
         setDone(true);
       }
@@ -139,46 +170,54 @@ export default function Replay() {
   }
 
   function start(cityGuess: string) {
-    // Not one of the three gates — the real start screen asks for a city
-    // before the pipeline runs at all, not as a room decision mid-session.
-    // Framed the same way here: shown as the first chip, revealed immediately
-    // rather than built up to, because nothing "ran" to produce it.
-    const cityDecision = run.decisions.find((d) => d.key === 'city');
-    setDecisionsRevealed(
-      cityDecision
-        ? [cityDecision]
-        : [{
-            key: 'city',
-            label: 'City this session started in',
-            value: run.city,
-            decidedBy: 'default',
-            at: new Date().toISOString(),
-          }],
-    );
+    // Not one of the gates — the real start screen asks for a city before the
+    // pipeline runs at all, not as a room decision mid-session. Shown as the
+    // first chip, revealed immediately rather than built up to, because
+    // nothing "ran" to produce it.
+    setDecisionsRevealed([{
+      key: 'city',
+      label: 'City this session started in',
+      value: CITY,
+      decidedBy: 'default',
+      at: new Date().toISOString(),
+    }]);
     setVisitorCityGuess(cityGuess.trim());
     setStarted(true);
-    playFrame();
+    playFrame(0, branches[0]);
   }
 
   function doAdvance() {
     setAdvance(null);
-    playFrame();
+    playFrame(cursor, activeRun);
   }
 
-  function submitGate() {
-    if (gate) {
-      const decision = run.decisions.find((d) => d.key === gate.decisionKey);
+  function submitGate(payload: { choice: string; reason?: string; editedText?: string }) {
+    if (!gate) return;
+
+    if (gate.branching) {
+      // The product gate is a real fork: whichever card was clicked picks the
+      // branch everything downstream now comes from.
+      const chosen = Math.max(0, Math.min(branches.length - 1, Number(payload.choice) || 0));
+      const branch = branches[chosen];
+      const decision = branch.decisions.find((d) => d.key === 'product');
       if (decision) setDecisionsRevealed((ds) => [...ds, decision]);
+      setRunIdx(chosen);
+      setGate(null);
+      playFrame(cursor, branch);
+      return;
     }
+
+    // Brand and reply stay reveal-only: the branch this run belongs to has
+    // already decided them, and everything after was generated to match.
+    const decision = activeRun.decisions.find((d) => d.key === gate.decisionKey);
+    if (decision) setDecisionsRevealed((ds) => [...ds, decision]);
     setGate(null);
-    playFrame();
+    playFrame(cursor, activeRun);
   }
 
   if (!started) return <Intro onStart={start} />;
 
-  const cityMismatch =
-    visitorCityGuess && visitorCityGuess.toLowerCase() !== run.city.toLowerCase();
-
+  const cityMismatch = visitorCityGuess && visitorCityGuess.toLowerCase() !== CITY.toLowerCase();
   const current = steps.find((s) => s.agentId === activeId) ?? null;
 
   return (
@@ -193,9 +232,9 @@ export default function Replay() {
         <div className="max-w-[1400px] mx-auto">
           {done ? (
             showOnePager ? (
-              <OnePager html={run.artefacts.onePagerHtml} onBack={() => setShowOnePager(false)} />
+              <OnePager html={activeRun.artefacts.onePagerHtml} onBack={() => setShowOnePager(false)} />
             ) : (
-              <CloseScreen run={run} onOpenOnePager={() => setShowOnePager(true)} />
+              <CloseScreen run={activeRun} onOpenOnePager={() => setShowOnePager(true)} />
             )
           ) : (
             <>
@@ -208,7 +247,7 @@ export default function Replay() {
                   ))}
                   {cityMismatch && (
                     <span className="text-base text-[#4E6C80]">
-                      you said {visitorCityGuess} — close, but this run happened in {run.city}
+                      you said {visitorCityGuess} — close, but this run happened in {CITY}
                     </span>
                   )}
                 </div>
@@ -285,12 +324,13 @@ function Intro({ onStart }: { onStart: (cityGuess: string) => void }) {
         </div>
 
         <h1 className="text-4xl md:text-5xl max-w-[18ch] leading-[1.05]">
-          Twelve agents start a business. Watch it happen.
+          Twelve agents start a business. You pick the product.
         </h1>
         <p className="text-xl text-[#9DB8CA] mt-7 max-w-[54ch]">
-          This is one real, complete session, recorded and replayed exactly as it happened —
-          a low-sugar drink for children, from an idea to a printable business plan, with three
-          moments where the room decided what happened next.
+          Three real, complete sessions, recorded live and replayed exactly as they happened —
+          a low-sugar drink for children, from an idea to a printable business plan. Whichever
+          product concept you pick genuinely decides which one you watch: pricing, brand,
+          packaging and the campaign all really belong to it.
         </p>
         <p className="text-lg text-[#4E6C80] mt-4 max-w-[54ch]">
           Nothing on this page calls a live model. No API key, no cost, and it never runs out —
@@ -321,8 +361,8 @@ function Intro({ onStart }: { onStart: (cityGuess: string) => void }) {
             </button>
           </div>
           <p className="text-base text-[#4E6C80] mt-4">
-            This run already happened — the room picked its own city before agent 01 spoke.
-            Type a guess to compare, or leave it blank and just watch.
+            These sessions already happened — the room picked its own city before agent 01
+            spoke. Type a guess to compare, or leave it blank and just watch.
           </p>
         </form>
 

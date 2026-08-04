@@ -13,7 +13,8 @@
     "agent": "tsx --conditions=react-server scripts/run-agent.ts",
     "save-golden": "tsx --conditions=react-server scripts/save-golden.ts",
     "seed-rehearsal": "tsx --conditions=react-server scripts/seed-rehearsal-run.ts",
-    "measure-timing": "tsx --conditions=react-server scripts/measure-timing.ts"
+    "measure-timing": "tsx --conditions=react-server scripts/measure-timing.ts",
+    "generate-jaipur": "tsx --conditions=react-server scripts/generate-jaipur-branches.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.20",
