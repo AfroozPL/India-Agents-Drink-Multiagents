@@ -5,3 +5,5 @@ data/runs/*.json
 !data/runs/golden.json
 *.tsbuildinfo
 next-env.d.ts
+.vercel
+.env*

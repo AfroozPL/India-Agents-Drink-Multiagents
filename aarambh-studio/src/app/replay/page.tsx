@@ -111,6 +111,7 @@ export default function Replay() {
   const [advance, setAdvance] = useState<{ nextStep: string; nextTitle: string } | null>(null);
   const [gate, setGate] = useState<GateContext | null>(null);
   const [decisionsRevealed, setDecisionsRevealed] = useState<Decision[]>([]);
+  const [visitorCityGuess, setVisitorCityGuess] = useState('');
   const [done, setDone] = useState(false);
   const [showOnePager, setShowOnePager] = useState(false);
   const cursor = useRef(0);
@@ -137,7 +138,24 @@ export default function Replay() {
     }, REVEAL_DELAY_MS);
   }
 
-  function start() {
+  function start(cityGuess: string) {
+    // Not one of the three gates — the real start screen asks for a city
+    // before the pipeline runs at all, not as a room decision mid-session.
+    // Framed the same way here: shown as the first chip, revealed immediately
+    // rather than built up to, because nothing "ran" to produce it.
+    const cityDecision = run.decisions.find((d) => d.key === 'city');
+    setDecisionsRevealed(
+      cityDecision
+        ? [cityDecision]
+        : [{
+            key: 'city',
+            label: 'City this session started in',
+            value: run.city,
+            decidedBy: 'default',
+            at: new Date().toISOString(),
+          }],
+    );
+    setVisitorCityGuess(cityGuess.trim());
     setStarted(true);
     playFrame();
   }
@@ -157,6 +175,9 @@ export default function Replay() {
   }
 
   if (!started) return <Intro onStart={start} />;
+
+  const cityMismatch =
+    visitorCityGuess && visitorCityGuess.toLowerCase() !== run.city.toLowerCase();
 
   const current = steps.find((s) => s.agentId === activeId) ?? null;
 
@@ -179,12 +200,17 @@ export default function Replay() {
           ) : (
             <>
               {decisionsRevealed.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-8">
+                <div className="flex flex-wrap items-center gap-2 mb-8">
                   {decisionsRevealed.map((d, i) => (
                     <span key={i} className="tag bg-[#132B3B] text-gold-lift border border-[#4A3B10]">
                       {d.label}: {d.value}
                     </span>
                   ))}
+                  {cityMismatch && (
+                    <span className="text-base text-[#4E6C80]">
+                      you said {visitorCityGuess} — close, but this run happened in {run.city}
+                    </span>
+                  )}
                 </div>
               )}
               {current && <Stage step={current} />}
@@ -242,7 +268,9 @@ function Stage({ step }: { step: StepRecord }) {
   );
 }
 
-function Intro({ onStart }: { onStart: () => void }) {
+function Intro({ onStart }: { onStart: (cityGuess: string) => void }) {
+  const [city, setCity] = useState('');
+
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-8 py-12">
       <div className="w-full max-w-3xl">
@@ -269,9 +297,34 @@ function Intro({ onStart }: { onStart: () => void }) {
           click through it as many times as you like.
         </p>
 
-        <button onClick={onStart} className="btn btn-primary text-2xl px-12 py-5 mt-10">
-          Watch it run →
-        </button>
+        <form
+          className="mt-14"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onStart(city);
+          }}
+        >
+          <label htmlFor="city" className="block text-lg text-[#9DB8CA] mb-4">
+            Before it starts — which Indian city would you have picked?
+          </label>
+          <div className="flex flex-wrap gap-4">
+            <input
+              id="city"
+              autoFocus
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="Mumbai, Bengaluru, Pune…"
+              className="flex-1 min-w-[280px] bg-[#0A1721] border-2 border-edge-lit rounded-xl px-6 py-5 text-2xl text-white placeholder:text-[#3E5A6C] focus:border-gold outline-none"
+            />
+            <button type="submit" className="btn btn-primary text-2xl px-12 py-5">
+              Watch it run →
+            </button>
+          </div>
+          <p className="text-base text-[#4E6C80] mt-4">
+            This run already happened — the room picked its own city before agent 01 spoke.
+            Type a guess to compare, or leave it blank and just watch.
+          </p>
+        </form>
 
         <p className="text-base text-[#4E6C80] mt-8">
           Want the version that runs live, on your own OpenRouter key?{' '}
