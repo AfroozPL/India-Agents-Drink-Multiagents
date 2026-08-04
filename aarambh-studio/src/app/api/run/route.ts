@@ -5,6 +5,17 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
+  // Belt and braces: the public deployment's UI never calls this route (see
+  // `PublicDemoStart` in `src/app/page.tsx`), but a direct POST would still
+  // try to run a live pipeline on serverless infrastructure that has neither
+  // a persistent process nor a writable disk for it. Fail cleanly instead.
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === '1') {
+    return NextResponse.json(
+      { error: 'This public demo is replay-only. See /replay.' },
+      { status: 403 },
+    );
+  }
+
   try {
     const body = await req.json();
     const city = String(body.city ?? '').trim();

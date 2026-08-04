@@ -19,6 +19,17 @@ import { Wordmark } from '@/components/Wordmark';
  * able to tell which button was pressed.
  */
 export default function StartScreen() {
+  // The live pipeline needs a persistent server, a writable disk and an
+  // OpenRouter key — none of which exist on a public serverless deployment.
+  // `NEXT_PUBLIC_DEMO_MODE` is set only on that separate public deployment
+  // (never in `.env.local`), so the laptop build used on stage is untouched.
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === '1') {
+    return <PublicDemoStart />;
+  }
+  return <LiveStartScreen />;
+}
+
+function LiveStartScreen() {
   const router = useRouter();
   const [city, setCity] = useState('');
   const [saved, setSaved] = useState<{ id: string; city: string; createdAt: string }[]>([]);
@@ -148,6 +159,43 @@ export default function StartScreen() {
             </div>
           )}
         </div>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * The public deployment's landing. It deliberately does not offer "Start" or
+ * "Replay a saved run" — both call `/api/run`, which needs a persistent
+ * server and a writable disk that a serverless deployment does not have.
+ * `/replay` is the safe equivalent: a fully client-side, pre-recorded replay
+ * of one real run, guarded server-side too (see `/api/run/route.ts`).
+ */
+function PublicDemoStart() {
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center px-8 py-12">
+      <div className="w-full max-w-3xl">
+        <div className="flex items-center gap-4 mb-14">
+          <Wordmark size={52} />
+          <div>
+            <div className="font-serif text-2xl text-gold leading-none">Aarambh Studio</div>
+            <div className="text-chip uppercase tracking-[0.16em] text-[#4E6C80] font-semibold mt-1.5">
+              Enterprise AI · Bond Business School
+            </div>
+          </div>
+        </div>
+
+        <h1 className="text-4xl md:text-5xl max-w-[16ch] leading-[1.05]">
+          Twelve agents that start a business
+        </h1>
+        <p className="text-xl text-[#9DB8CA] mt-7 max-w-[46ch]">
+          This public page is a recorded replay of one real, complete session — nothing here
+          calls a live model, so it never runs out for whoever clicks it next.
+        </p>
+
+        <a href="/replay" className="btn btn-primary text-2xl px-12 py-5 mt-10 inline-block">
+          Watch it run →
+        </a>
       </div>
     </main>
   );
